@@ -12,8 +12,8 @@ export const PRINTERS = [
   p('Elegoo', 'Neptune 4 Pro', [225, 225, 265], 300, 110, 'open'), p('Elegoo', 'Centauri Carbon', [256, 256, 256], 300, 110, 'closed', { hard: true }),
   p('Anycubic', 'Kobra 3', [250, 250, 260], 300, 100, 'open'), p('Voron', '2.4 350', [350, 350, 330], 300, 110, 'closed'),
 ];
-/** Whether the bed carries the parts to and fro under a crossbar that only rises, as on an A1. Closed ones, and the P1P, move the head both ways. */
-export const slings = (printer) => (!printer?.chamber || printer.chamber === 'open') && !/\bP1P\b/.test(printer?.name ?? '');
+/** Whether the bed carries the parts to and fro under a crossbar that only rises, as on an A1. Closed ones, the P1P and the Prusa XL move the head both ways. */
+export const slings = (printer) => (!printer?.chamber || printer.chamber === 'open') && !/\b(P1P|XL)\b/.test(printer?.name ?? '');
 /** What a filament needs: nozzle and bed heat, a warm chamber, a hardened nozzle. `for` says what it is good at. */
 export const FILAMENTS = {
   PLA: { label: 'PLA', nozzle: 220, bed: 60, about: 'Crisp and easy. Softens in a hot car.', for: ['easy', 'stiff', 'looks'] },

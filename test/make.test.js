@@ -58,7 +58,7 @@ test('film: ends assembled, every moment stands on its own, and glue comes befor
 test('the nozzle moves without jumping, and only an open bed printer slings its bed', () => {
   const d = made([]), b = film(d, beds(d)).scenes[0]; let last = null; assert.equal(b.kind, 'bed');
   for (let s = 0; s <= b.length; s += 1 / 120) { const { x, y } = b.state(s).nozzle; if (last) assert.ok(Math.hypot(x - last[0], y - last[1]) < 14, `jumped at ${s.toFixed(2)} s`); last = [x, y]; }
-  assert.ok(slings(findPrinter('A1')) && slings(undefined)); for (const n of ['P1S', 'P1P']) assert.ok(!slings(findPrinter(n)), n);
+  assert.ok(slings(findPrinter('A1')) && slings(undefined)); for (const n of ['P1S', 'P1P', 'XL']) assert.ok(!slings(findPrinter(n)), n);
 });
 test('a part is cut into closed outlines, and the nozzle stays on the part while it prints', () => {
   const cut = slicer(box(60, 40, 20), translation([5, 0, 0])), loops = cut.at(10); assert.equal(loops.length, 1); assert.ok(Math.abs(Math.abs(areaOf(loops[0])) - 2400) < 0.5); assert.equal(cut.at(21).length, 0); assert.equal(cut.at(-1).length, 0);
