@@ -23,7 +23,7 @@ The agent asks which printer and filament you have before it designs. Only filam
 
 ### Take it apart
 
-![The robot coming apart and going back together](site/media/explode.gif)
+![The bobblehead coming apart and going back together](site/media/patch-explode.gif)
 
 Exploded views follow how the parts really come apart. Select one or more parts to zoom, hide, isolate, or give them another material or colour; weights, stress tests and exports follow. Or have a part made another way: ordered from a print service, machined, or laser cut if it is flat.
 
@@ -41,7 +41,7 @@ Play with the object under real physics in a place that suits it: a toy in the p
 
 ### Follow the build
 
-![An arm being glued together on the workbench](site/media/build.gif)
+![The top of the head going on, then the last screw going in](site/media/patch-build.gif)
 
 The build plays as a film you can pause, scrub and step through: beds print layer by layer, glue goes where parts touch, then each part is pressed, screwed or slid home. With it come 3MF files laid out for your printer, STEP, STL, DXF and SVG, cut lists and shopping lists. Or one HTML file to send to a friend.
 
