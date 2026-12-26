@@ -496,6 +496,7 @@ const stale = () => (stage.only == null) !== (F.shown === '');
 /** Bring the camera along, unless they have taken it themselves. */
 function follow(now) {
   const f = F.frame; if (!f || F.free || (!now && F.shot === f.shotId)) return; F.shot = f.shotId; const bed = F.film.scenes[f.scene].kind === 'bed'; let from = bed ? [0.62, -1.15, 0.98] : f.shot.from ?? D().view ?? [1, -1.5, 0.85]; const n = f.shot.face, l = Math.hypot(...from); if (n) { const facing = from.reduce((q, v, k) => q + (v / l) * n[k], 0); if (facing < 0.45) from = from.map((v, k) => v / l + n[k] * (0.55 - facing)); }
+  const flat = Math.hypot(from[0], from[1]) || 1; if (from[2] < flat * 0.2) from = [from[0], from[1] || -1e-3, flat * 0.2]; // never from under the bench
   stage.look(from, { box: f.shot.box, tight: f.shot.tight * (bed ? 1.02 : 1), ms: 1100 / Math.max(1, F.speed * 0.8) });
 }
 /** Go to a step. Parts slide over from wherever they are. */

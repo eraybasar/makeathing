@@ -1,14 +1,61 @@
 # Makeathing
 
-Design, test and make physical objects with any coding agent.
+**Design, test and make physical objects with any coding agent.**
+
+![A robot in Makeathing, going through Design, Try it and Make](site/media/stages.gif)
+
+[Claude 3D Builds](https://claude.com/blog/claude-3d-builds) showed how good this can be: say what you want, watch it take shape, try it, then make it for real. It lives inside Claude. Makeathing is an open source take on that idea, built to bring it to every other harness, so any agent can do it, whichever platform it runs on.
 
 Your agent writes one small file. Makeathing turns it into exact solids, shows them live in your browser, tests them, and works out how to make them. It runs on your machine and works from any harness that speaks MCP or can run a shell command.
 
-- **Start with your printer.** The agent asks which printer and filament you have before it designs. Only filaments that printer can use are offered. Switch any printed part to another one later; each material gets its own print bed. Not sure? It suggests a setup and keeps the parts inside a size that several printers share.
-- **Design.** A rough see-through sketch appears while the agent is still thinking, then the real parts replace it. Parametric CAD with live sliders, joints you move by dragging a handle on the part, measuring, solid section cuts that keep the removed half as a ghost, and exploded views that follow how the parts really come apart. Select one or more parts to zoom, hide, isolate, or give them another material or colour; weights, stress tests and exports follow. Or have a part made another way: ordered from a print service, machined, or laser cut if it is flat. The materials follow from that, Makeathing says what about the shape no longer suits, and your agent can reshape it. Click or circle a spot and say what to change: your agent gets the part, the exact point and a marked picture.
-- **Try it.** Play with the object under real physics in a real place: on a desk, a floor or a wall, next to things of known size. Press the labels on its parts, or drag anything. Right-drag, Shift-drag or the arrows button slides the camera. Stress test a part. Find clashes, thin walls and overhangs.
-- **Electronics.** Servos, boards, sockets and switches with real ports, and every cable between them: drawn, long enough for each moving joint, and checked for missing connections, power, voltage, ground and walls in the way. Make shows each wire going in, which pin goes where, and the tool in your hand. See `examples/robot-arm`.
-- **Make.** Stages with what each one needs: tools, what to buy, files to print, then putting it together. 3MF laid out for your printer, STEP, STL, DXF and SVG, cut lists and shopping lists. The build plays as a film you can pause, scrub and step through: beds print layer by layer, with the walls and infill of each layer cut from the real part, glue goes where parts touch, then each part is pressed, screwed or slid home. Or one HTML file to send to a friend.
+<sub>An independent project. Not made by, endorsed by or affiliated with Anthropic, and it uses none of their code.</sub>
+
+## Design, Try it, Make
+
+| Design | Try it | Make |
+|---|---|---|
+| ![The robot in Design, with sliders for its joints](site/media/pi-design.webp) | ![The robot on a desk at dusk with its lights on](site/media/pi-try.webp) | ![The robot's parts on a print bed](site/media/pi-make.webp) |
+| Exact parts, live sliders, joints you can drag | Real physics, in a real place | Printing, wiring and assembly, step by step |
+
+### Start with your printer
+
+The agent asks which printer and filament you have before it designs. Only filaments that printer can use are offered. Switch any printed part to another one later; each material gets its own print bed. Not sure? It suggests a setup and keeps the parts inside a size that several printers share.
+
+### Take it apart
+
+![The robot coming apart and going back together](site/media/explode.gif)
+
+Exploded views follow how the parts really come apart. Select one or more parts to zoom, hide, isolate, or give them another material or colour; weights, stress tests and exports follow. Or have a part made another way: ordered from a print service, machined, or laser cut if it is flat.
+
+### Look inside
+
+![A section cut moving through the robot, showing its batteries and wires](site/media/section.gif)
+
+Section cuts are solid, and the removed half stays as a ghost. Measure between any two points. Click or circle a spot and say what to change: your agent gets the part, the exact point and a marked picture.
+
+### Try it before you print it
+
+![The robot waving while the room goes dark and its lights glow](site/media/try.gif)
+
+Play with the object under real physics on a desk, a floor or a wall, next to things of known size. Press the labels on its parts, or drag anything. Lights light up, joints hold or swing. Stress test a part. Find clashes, thin walls and overhangs.
+
+### Follow the build
+
+![An arm being glued together on the workbench](site/media/build.gif)
+
+The build plays as a film you can pause, scrub and step through: beds print layer by layer, glue goes where parts touch, then each part is pressed, screwed or slid home. With it come 3MF files laid out for your printer, STEP, STL, DXF and SVG, cut lists and shopping lists. Or one HTML file to send to a friend.
+
+### Wire it up
+
+![A wire being cut and soldered inside a robot arm's base](site/media/wires.gif)
+
+Servos, boards, sockets, LEDs and switches with real ports, and every cable between them: long enough for each moving joint, and checked for missing connections, power, voltage, ground and walls in the way. Make shows which pin goes where, and the tool in your hand. See `examples/robot-arm`.
+
+## In your agent
+
+![Pi Roam: a chat asking for a cable clip on the left, the finished clip on the right](site/media/pi-roam.webp)
+
+This is the [Pi Roam plugin](plugins/pi-roam/README.md): the design opens live beside the chat. In other harnesses it opens in your browser, and the agent works on the same files.
 
 ## Set up
 
@@ -69,7 +116,6 @@ Shapes, volumes and clashes are computed exactly, or close to it. The rest is an
 
 - **Printers and filaments** in `src/printers.js` are gathered from makers' pages and general knowledge, on the careful side. Check your printer's manual and the label on the spool.
 - **The build film** shows order and direction. Printing time, glue amounts and curing are not to scale.
-
 - **Stress tests** cover one part under a steady load, using finite elements on a grid. They match beam theory within a few percent on the cases in `test/stress.test.js`. They leave out joints, screws, impact, fatigue, heat and creep. Material figures are typical, not yours.
 - **Physics** treats everything as rigid, and pieces of one object pass through each other. Joints that follow another, such as gears, are kept in step by a motor, so they do not show real gear forces.
 - **Nothing is proven until it is built.** Have someone qualified check anything that carries people or could hurt someone.

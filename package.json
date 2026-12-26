@@ -1,7 +1,7 @@
 {
   "name": "makeathing",
   "version": "0.1.0",
-  "description": "Design, test and make physical objects with any coding agent. Parametric CAD, physics, stress tests and build plans over CLI and MCP.",
+  "description": "Design, test and make physical objects with any coding agent. An open source take on Claude 3D Builds, for every harness.",
   "type": "module",
   "license": "MIT",
   "bin": {
