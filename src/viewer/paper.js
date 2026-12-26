@@ -48,3 +48,9 @@ export function sticky(text, color, w = 76) {
   let px = 96, lines; for (; px > 22; px *= 0.94) { g.font = `bold ${px}px ${HAND}`; lines = ['']; for (const q of text.split(/\s+/)) { const next = `${lines.at(-1)} ${q}`.trim(); if (lines.at(-1) && g.measureText(next).width > 450) lines.push(q); else lines[lines.length - 1] = next; } if (lines.length * px * 1.1 < 430 && lines.every((l) => g.measureText(l).width <= 450)) break; }
   g.fillStyle = '#2b2d33'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.translate(266, 272); g.rotate(-0.03); lines.forEach((l, i) => g.fillText(l, 0, (i - (lines.length - 1) / 2) * px * 1.1)); return sheet(w, w, c, { curl: 9 });
 }
+/** Words in chalk on the ground, for places where nobody would lay a page. */
+export function chalk(lines, w = 260, d = 200) {
+  const [c, g] = canvas(1040, Math.round((1040 * d) / w)), H = c.height, gap = Math.min(280, (H * 0.94) / lines.length); g.textBaseline = 'middle'; lines.forEach((t, i) => write(g, t, 30, H * 0.05 + gap * (i + 0.5), 980, Math.min(190, gap * 0.8), '#fffdf4'));
+  g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 26000; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.75})`; const r = 1 + Math.random() * 2.6; g.fillRect(Math.random() * 1040, Math.random() * H, r, r); }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map, transparent: true, opacity: 0.92, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; return m;
+}

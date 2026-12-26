@@ -18,7 +18,8 @@ export default ({ reach, height, width, thick }, k) => {
   const screws = [half - 13, -half + 5.5 < low - 22 ? -half + 7 : half - 34];
   for (const z of screws) hook = hook.cut(k.cylinder(4.5, 20, { at: [0, -5, z], axis: [0, 1, 0] })).cut(k.cylinder(9, 30, { at: [0, 4, z], axis: [0, 1, 0] }));
   return {
-    desk: {
+    setting: 'home', desk: {
+      things: ['keys'],
       stickies: ['Hang in there!', 'Not for wet dogs'],
     },
     title: 'Coat hook',

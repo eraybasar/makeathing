@@ -11,7 +11,7 @@ export default ({ width, depth, height }, k) => {
   const square = { name: 'Planed square timber 34 x 34 mm', length: 2400 }, plank = { name: 'Planed board 18 x 70 mm', length: 2400 };
   const spots = (dx, dy, z, rotate) => [1, -1].map((s) => ({ at: [dx * s, dy * s, z], rotate }));
   return {
-    desk: {
+    setting: 'home', desk: {
       books: [['A Leg to Stand On', 'In four volumes'], ['Tabled', 'Minutes of a long meeting'], ['Use a Coaster', 'A psychological thriller']],
     },
     title: 'Side table',

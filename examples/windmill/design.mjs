@@ -29,6 +29,7 @@ export default ({ sail, sails, pitch }, k) => {
     desk: {
       note: ['3 turns = 1 breeze', '[x] spins', '[ ] makes flour', '~~fights knights~~'],
     },
+    setting: 'playground', desk: { things: ['ball'], stickies: ['Wind not included', 'Don Quixote was here'] },
     title: 'Crank windmill',
     about: 'Six printed parts, no screws or glue',
     parts: {
@@ -44,8 +45,8 @@ export default ({ sail, sails, pitch }, k) => {
       sails: { type: 'hinge', label: 'Sails', moves: ['pinion', 'rotor'], at: [0, 0, hub], axis: [0, 1, 0], follows: { joint: 'crank', ratio: -big / small } },
     },
     scenes: {
-      crank: { title: 'Turn the crank', about: 'Three turns, gears in step', props: [{ id: 'pencil', dressing: true, shape: 'box', look: 'pencil', size: [7.2, 7.2, 172], mass: 5, turn: [90, 0, 74], at: [-30, -92, 3.7], color: '#e0a92e' }, { id: 'coin', dressing: true, shape: 'cylinder', look: 'coin', size: [25, 2.2], mass: 7, at: [78, -46, 1.3], color: '#b9bcbd' }], drive: { crank: 360 }, expect: [{ joint: 'crank', min: 1000 }, { joint: 'sails', max: -2150 }, { body: 'base', maxTilt: 5 }], seconds: 3 },
-      nudge: { title: 'Bump it', about: 'A knock at the hub', props: [{ id: 'pencil', dressing: true, shape: 'box', look: 'pencil', size: [7.2, 7.2, 172], mass: 5, turn: [90, 0, 74], at: [-30, -92, 3.7], color: '#e0a92e' }, { id: 'coin', dressing: true, shape: 'cylinder', look: 'coin', size: [25, 2.2], mass: 7, at: [78, -46, 1.3], color: '#b9bcbd' }], actions: [{ label: 'Bump it', part: 'frame', push: { part: 'frame', at: [0, 0, hub], force: [0, 0.35, 0], for: 0.3 } }], push: [{ part: 'frame', at: [0, 0, hub], force: [0, 0.35, 0], from: 1, to: 1.3 }], expect: [{ body: 'base', maxTilt: 8 }], seconds: 4 },
+      crank: { title: 'Turn the crank', about: 'Three turns, gears in step', drive: { crank: 360 }, expect: [{ joint: 'crank', min: 1000 }, { joint: 'sails', max: -2150 }, { body: 'base', maxTilt: 5 }], seconds: 3 },
+      nudge: { title: 'Bump it', about: 'A knock at the hub', actions: [{ label: 'Bump it', part: 'frame', push: { part: 'frame', at: [0, 0, hub], force: [0, 0.35, 0], for: 0.3 } }], push: [{ part: 'frame', at: [0, 0, hub], force: [0, 0.35, 0], from: 1, to: 1.3 }], expect: [{ body: 'base', maxTilt: 8 }], seconds: 4 },
     },
     plan: {
       tools: ['3D printer', 'Fine sandpaper, if an axle is tight'],

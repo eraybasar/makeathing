@@ -93,7 +93,8 @@ export default ({ venus, mercury, ticks }, k) => {
   const at = (r, a, z) => [...polar(r, a), z], perTurn = PINION / LAY.mercury;
 
   return {
-    desk: {
+    setting: 'desk', desk: {
+      things: ['glasses', 'coffee'],
       books: [['The World Revolves Around Me', 'The Sun'], ['Are We There Yet?', 'Mercury, 88 days later'], ['Where Is Everybody?', 'Letters from Neptune']],
       stickies: ['Do not stop the Earth', 'Birthday? Turn 6 more times'],
     },

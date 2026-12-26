@@ -65,7 +65,7 @@ export default ({ width, lid }, k) => {       // may be async
     .cut(k.box(width - 2 * wall, 60 - 2 * wall, 30, { round: 6 - wall, at: [0, 0, wall] }));
   return {
     title: 'Desk tray',
-    desk: { note: ['[x] pens', '[x] clips', '[ ] the good scissors'] },   // see "What lies on the desk"
+    setting: 'desk', desk: { things: ['glasses'], note: ['[x] pens', '[x] clips', '[ ] the good scissors'] },   // see "Where it is tried out"
     parts: {
       tray: { shape: tray, material: 'PETG', color: '#2f6f66', make: 'print' },
       foot: { shape: k.cylinder(10, 3), material: 'Rubber', make: 'buy', buy: 'Rubber foot, 10 mm',
@@ -170,20 +170,38 @@ scenes: {
          expect: [{ body: 'base', maxTilt: 5 }, { body: 'phone', maxMove: 10 }], seconds: 4 },
 }
 ```
-Props are `box` `[x,y,z]`, `ball` `[d]` or `cylinder` `[d, h]`, in mm and grams; `at` is the centre. Also `turn: [x, y, z]` degrees, `fixed`, `velocity`, `bounce`. Dress a prop with `look: 'mug' | 'coin' | 'pencil' | 'book'` (mug and coin are cylinders, pencil and book are boxes with the length or height last), or build one from several `shapes: [{ shape, size, at, turn, color }]`; `dressing: true` keeps the camera from making room for it. The viewer puts a pencil on every desk by itself, and what you write under "What lies on the desk", so do not add those as props.
+Props are `box` `[x,y,z]`, `ball` `[d]` or `cylinder` `[d, h]`, in mm and grams; `at` is the centre. Also `turn: [x, y, z]` degrees, `fixed`, `velocity`, `bounce`. Dress a prop with `look: 'mug' | 'coin' | 'pencil' | 'book'` (mug and coin are cylinders, pencil and book are boxes with the length or height last), or build one from several `shapes: [{ shape, size, at, turn, color }]`; `dressing: true` keeps the camera from making room for it. The viewer adds something to draw with and what you write under `desk` by itself, so do not add those as props.
 
-**What lies on the desk.** Somebody is in the middle of making this very thing, and their desk shows it. There is a book, a note and stickies to choose from. Take one, or two at most, whichever carries the best joke for this object, and leave the others out: a crowded desk is not funnier. Write it beside `title`:
+**Where it is tried out.** Before you write a scene, picture where this very object will end up, and who made it. Is it on a child's floor by tomorrow, on a workbench with its lid off, next to a keyboard, by the stove? Then say so beside `title`:
 
 ```js
-desk: {                      // all three only to show how each is written
+setting: 'playroom',         // where it will live
+desk: {                      // all of it only to show how each is written
+  things: ['yarn', ['car', '#2f6fd0']],   // one to three, for whoever made it. A colour is optional
   books: [['Do Androids Dream of Loose Change?', 'Philip K. Drawer'], ['Heads Will Bounce', 'A spring romance']],  // two or three, [title, author or subtitle]; it shows one
   note: ['[x] head bounces', '[x] waves back', '[ ] pays rent', '~~two drawers~~'],   // three to five handwritten lines. [ ] and [x] are boxes, ~~this~~ is crossed out
   stickies: ['Do not oil. He is ticklish', 'Gone for a walk'],                        // one to three
 }
 ```
-The note already carries the title, a pencil sketch of the design as it stands and its real size, so do not repeat those. Write what only this object could have on its desk: what it does, how it moves, what went wrong on the way, why they want it. Bent famous titles, puns, dry asides. Book titles under 40 characters, note lines under 24, stickies under 36, in their language. Freshen them when the design changes a lot. Do not mention them, let them find it. They are jokes, never information: no measurement, load, safety or wiring advice there, and nothing that sounds as if it was tested. Tease the object, never the person, their body, or who it is for. For something sad or serious, such as a memorial or a medical aid, make it warm or plain.
+| `setting` | for |
+|---|---|
+| `playroom` | toys, figures, puzzles, anything for play indoors |
+| `playground` | toys that belong outside: sand, water, wind, wheels, throwing |
+| `workshop` | machines, mechanisms, electronics, tools, jigs, brackets |
+| `desk` | whatever serves work or study: stands, holders, organisers |
+| `kitchen` | cooking, eating, drinking, storing food |
+| `home` | decoration, lamps, plants, furniture, hooks |
+| `street` | street art, skating, city culture |
 
-The viewer plays scenes in a real place: `place: 'desk' | 'floor' | 'wall'` (left out, it goes by size; use `wall` with `anchor`). `actions` are buttons pinned to parts that the person can press at any time: `actions: [{ label: 'Open the lid', drive: { lid: { to: 90 } } }, { label: 'Bump it', part: 'base', push: { part: 'base', at: [0, 0, 60], force: [5, 0, 0], for: 0.2 } }]`. Without them, each free joint gets a button. What the scene drives, pushes or drops by itself waits there until the person presses Run it; `simulate` starts it at once. Give a scene the two or three actions somebody would want to try; `simulate` does not press them.
+Go by the character of the object, not by its parts: a toy robot with a battery belongs in the playroom, a servo arm in the workshop. A display figure for a grown-up's desk belongs on the desk. Ask yourself where the person would first put it down to show somebody. One scene may differ with its own `setting`. Left out, the viewer guesses from the title, and guesses badly.
+
+**Who made it.** `things` tell a small story about the maker without a word: `coffee`, `glasses`, `headphones`, `camera`, `yarn`, `car`, `ball`, `cassette`, `tape` (measure), `keys`, `cube` (puzzle), `brush` (paint), `cookie`, `succulent`, `brick` (toy), `screwdriver`. Take what the person let slip, such as a hobby, a pet project, the reason they want this. If they said nothing, imagine a likeable maker for this object and stay with that one person: yarn and half a cookie beside a knitting bowl, headphones and a cassette beside a speaker stand. One or two that fit together say more than three that do not. Only hobbies, habits and taste, always kindly. Never guess at or hint at age, body, health, belief, origin, money or family, even if they told you.
+
+**The jokes.** A book, a note and stickies. Take one, or two at most, whichever carries the best joke for this object, and leave the others out: a crowded desk is not funnier. Outside, the note or the stickies are chalked on the ground.
+
+The note already carries the title, a pencil sketch of the design as it stands and its real size, so do not repeat those. Write what only this object could have around it: what it does, how it moves, what went wrong on the way, why they want it. Bent famous titles, puns, dry asides. Book titles under 40 characters, note lines under 24, stickies under 36, in their language. Freshen them when the design changes a lot. Do not mention them or the things, let them find it. They are jokes, never information: no measurement, load, safety or wiring advice there, and nothing that sounds as if it was tested. Tease the object, never the person, their body, or who it is for. For something sad or serious, such as a memorial or a medical aid, make it warm or plain, and choose `home`.
+
+The viewer plays scenes in that setting, on `place: 'desk' | 'floor' | 'wall'` (`desk` is anything small on whatever surface the setting has; left out, it goes by size; use `wall` with `anchor`). `actions` are buttons pinned to parts that the person can press at any time: `actions: [{ label: 'Open the lid', drive: { lid: { to: 90 } } }, { label: 'Bump it', part: 'base', push: { part: 'base', at: [0, 0, 60], force: [5, 0, 0], for: 0.2 } }]`. Without them, each free joint gets a button. What the scene drives, pushes or drops by itself waits there until the person presses Run it; `simulate` starts it at once. Give a scene the two or three actions somebody would want to try; `simulate` does not press them.
 
 Also `anchor: true` (the base is fixed to a wall or bench), `drive: { crank: 360 }` (degrees or mm a second) or `{ to: 90 }`, `start: { lid: 90 }`, `tilt: [x, y]` degrees, `friction`, `drop`. `expect` takes `body` with `maxTilt`, `maxMove`, `minMove`, `maxDrop`, or `joint` with `min`, `max`. Bodies are `base`, joint names, prop ids and loose parts. Always say what passing means before you run it. Solids only: no bending, magnets, liquids or air. Pieces of one object do not collide with each other; `check` finds those clashes.
 

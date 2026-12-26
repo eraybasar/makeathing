@@ -124,8 +124,8 @@ test('a standing figure comes to a full stop after anything done to it', async (
 test('a design says what lies on its desk, tidied', async () => {
   const { run } = await import('../src/run.js'), { mkdtempSync, writeFileSync } = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
   const desk = async (v) => { const dir = mkdtempSync(path.join(os.tmpdir(), 'makeathing-desk-')); writeFileSync(path.join(dir, 'design.mjs'), `export default (p, k) => ({ title: 'T', desk: ${v}, parts: { a: { shape: k.box(9, 9, 9) } } });`); return (await run(dir, { op: 'build' })).desk; };
-  assert.deepEqual(await desk("{ books: [['Big Fan', 'A memoir', 'x'], 'Cranky', '', null], note: 'one', stickies: ['a', 4, ' b ', 'c', 'd'] }"), { books: [['Big Fan', 'A memoir'], ['Cranky', '']], note: ['one'], stickies: ['a', 'b', 'c'] });
-  for (const v of ['undefined', "'x'", '[]']) assert.deepEqual(await desk(v), { books: [], note: [], stickies: [] });
+  assert.deepEqual(await desk("{ books: [['Big Fan', 'A memoir', 'x'], 'Cranky', '', null], note: 'one', stickies: ['a', 4, ' b ', 'c', 'd'] }"), { books: [['Big Fan', 'A memoir'], ['Cranky', '']], note: ['one'], stickies: ['a', 'b', 'c'], things: [] });
+  for (const v of ['undefined', "'x'", '[]']) assert.deepEqual(await desk(v), { books: [], note: [], stickies: [], things: [] });
 });
 
 test('the sketch on the note shows only the edges you would see', async () => {
@@ -133,4 +133,15 @@ test('the sketch on the note shows only the edges you would see', async () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'makeathing-note-')); writeFileSync(path.join(dir, 'design.mjs'), 'export default (p, k) => ({ title: "T", parts: { a: { shape: k.box(20, 20, 20) }, inside: { shape: k.box(5, 5, 5, { at: [0, 0, 7] }) } } });'); const d = await run(dir, { op: 'build' });
   const { lines, w, h } = drawn(d, [1, -1, 1], 300, 300), long = lines.reduce((t, [a, b]) => t + Math.hypot(b[0] - a[0], b[1] - a[1]), 0); assert.ok(Math.max(w, h) > 299 && Math.max(w, h) < 301);
   const side = Math.min(300 / (20 * Math.SQRT2), 300 / (20 * (Math.SQRT2 * Math.sqrt(1 / 3) + Math.sqrt(2 / 3)))) * 20 * Math.sqrt(2 / 3); assert.ok(long > side * 8 && long < side * 10.5, `${long / side} of 9 edges`);
+});
+
+test('a design is tried out in a place that suits it', async () => {
+  const { settingOf, SETTINGS, THINGS } = await import('../src/settings.js'), { DRAWN } = await import('../src/viewer/things.js');
+  for (const [title, place] of [['Toy robot', 'playroom'], ['Servo robot arm', 'workshop'], ['Phone stand', 'desk'], ['Sand pit sieve', 'playground'], ['Spice jar lid', 'kitchen'], ['Bud vase', 'home'], ['Street artist bobblehead', 'street'], ['Handyhalter für den Schreibtisch', 'desk'], ['Thing', 'desk']]) assert.equal(settingOf({ title }), place, title);
+  assert.equal(settingOf({ title: 'Toy robot', setting: 'desk' }), 'desk'); assert.equal(settingOf({ setting: 'desk' }, { setting: 'street' }), 'street'); assert.equal(settingOf({ title: 'Thing', wires: [{}] }), 'workshop'); assert.ok(SETTINGS.includes(settingOf()));
+  for (const n of Object.keys(THINGS)) if (n !== 'coffee') assert.ok(DRAWN[n], `${n} has a look`);
+  const { run } = await import('../src/run.js'), { mkdtempSync, writeFileSync } = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+  const made = (more) => { const dir = mkdtempSync(path.join(os.tmpdir(), 'makeathing-place-')); writeFileSync(path.join(dir, 'design.mjs'), `export default (p, k) => ({ title: 'T', ${more} parts: { a: { shape: k.box(9, 9, 9) } } });`); return run(dir, { op: 'build' }); };
+  const d = await made("setting: 'kitchen', desk: { things: ['yarn', ['car', '#112233'], ['ball', 'red'], 'keys'] },"); assert.equal(d.setting, 'kitchen'); assert.deepEqual(d.desk.things, [['yarn'], ['car', '#112233'], ['ball']]);
+  await assert.rejects(made("setting: 'moon',"), /setting is one of/); await assert.rejects(made("scenes: { a: { setting: 'moon' } },"), /setting is one of/); await assert.rejects(made("desk: { things: ['anvil'] },"), /no "anvil"/);
 });

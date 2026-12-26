@@ -8,7 +8,7 @@ import { explosion, apart, instancesOf } from '../explode.js';
 import { surface, printed } from './surface.js';
 import { Layers } from './layers.js';
 import { Contact, grid, boards } from './land.js';
-import { room } from './room.js';
+import { scenery } from './places.js';
 import { Dust } from './dust.js';
 import { Lens } from './lens.js';
 import { Glide } from './glide.js';
@@ -208,26 +208,26 @@ export class Stage {
   /** The endless grid, for designing. */
   sheets(z) { const b = this.box({ at: 'rest' }); this.rule.mesh.lay(z ?? b.lo[2], b); this.sunny = DAY; this.ground(z ?? b.lo[2], []); }
   /** Make the room and its shaders while nothing else is going on, so that opening it does not stutter. */
-  warm(kind, view) {
-    if (this.world || this.there.to) return; const b = this.box({ at: 'rest' }); this.build(kind, b.lo[2], b, view); const c = this.camera; this.renderer.compile(this.scene, c); this.lens.draw(this.world, c, 0, c.near, 9000 * this.world.scale); this.draw();
+  warm(kind, view, setting) {
+    if (this.world || this.there.to) return; const b = this.box({ at: 'rest' }); this.build(kind, b.lo[2], b, view, setting); const c = this.camera; this.renderer.compile(this.scene, c); this.lens.draw(this.world, c, 0, c.near, 9000 * this.world.scale); this.draw();
   }
   /** Stand the work in a real place: desk, floor or wall. */
-  build(kind, z, box, view) {
+  build(kind, z, box, view, setting = 'workshop') {
     const reach = Math.hypot(...box.size), scale = kind === 'floor' ? Math.max(1, reach / 900) : Math.max(1, Math.min(4, reach / 210)); let a = Math.atan2(-view[1], -view[0]) - Math.PI / 2; if (kind === 'wall') a = Math.round(a / (Math.PI / 2)) * (Math.PI / 2);
-    const out = [-Math.sin(a), Math.cos(a)], mid = box.mid, bulk = (i) => { const { min, max } = i.shape.box; return (max[0] - min[0]) * (max[1] - min[1]) * (max[2] - min[2]); }, rest = this.box({ at: 'rest', items: [this.items.filter((i) => !i.gone).sort((p, q) => bulk(q) - bulk(p))[0]] }), back = kind === 'wall' ? Math.max(...[0, 1, 2, 3].map((n) => ((n & 1 ? rest.hi : rest.lo)[0] - mid[0]) * out[0] + ((n & 2 ? rest.hi : rest.lo)[1] - mid[1]) * out[1])) : 0, night = dusk.matches, key = [kind, scale, z, ...mid, a, back, night].map((v) => (typeof v === 'number' ? v.toFixed(2) : v)).join();
+    const out = [-Math.sin(a), Math.cos(a)], mid = box.mid, bulk = (i) => { const { min, max } = i.shape.box; return (max[0] - min[0]) * (max[1] - min[1]) * (max[2] - min[2]); }, rest = this.box({ at: 'rest', items: [this.items.filter((i) => !i.gone).sort((p, q) => bulk(q) - bulk(p))[0]] }), back = kind === 'wall' ? Math.max(...[0, 1, 2, 3].map((n) => ((n & 1 ? rest.hi : rest.lo)[0] - mid[0]) * out[0] + ((n & 2 ? rest.hi : rest.lo)[1] - mid[1]) * out[1])) : 0, night = dusk.matches, key = [kind, setting, scale, z, ...mid, a, back, night].map((v) => (typeof v === 'number' ? v.toFixed(2) : v)).join();
     if (this.world?.key !== key) {
-      const before = this.world, w = room(kind, { scale, back, night }), at = new THREE.Vector4(Math.cos(a), Math.sin(a), mid[0], mid[1]); w.group.rotation.z = a; w.group.position.set(mid[0], mid[1], z); const lean = kind === 'wall' ? 1.15 : 0.42, sun = [-1 * at.x - lean * out[0], -1 * at.y - lean * out[1], 1.25]; w.sun.position.set(mid[0] + sun[0] * 1e3, mid[1] + sun[1] * 1e3, z + sun[2] * 1e3); w.sun.target.position.set(mid[0], mid[1], z); w.scene.updateMatrixWorld(true);
+      const before = this.world, w = scenery(kind, { scale, back, night, setting }), at = new THREE.Vector4(Math.cos(a), Math.sin(a), mid[0], mid[1]); w.group.rotation.z = a; w.group.position.set(mid[0], mid[1], z); const lean = kind === 'wall' ? 1.15 : 0.42, sun = [-1 * at.x - lean * out[0], -1 * at.y - lean * out[1], 1.25]; w.sun.position.set(mid[0] + sun[0] * 1e3, mid[1] + sun[1] * 1e3, z + sun[2] * 1e3); w.sun.target.position.set(mid[0], mid[1], z); w.scene.updateMatrixWorld(true);
       for (const m of [w.top, w.face]) if (m) m.uniforms2.turn.value.copy(at); w.env = this.pm.fromScene(w.scene, 0.02, 1, 12000 * scale, { position: new THREE.Vector3(mid[0], mid[1], z + Math.max(box.size[2] * 0.6, 40 * scale)) }); w.scene.environment = w.env.texture; w.scene.environmentIntensity = night ? 0.7 : 0.55; w.turn = a;
-      const near = (kindOf, mesh) => { const m = boards(kindOf, { scale, contact: this.contact, sharp: true, night }); m.uniforms2.turn.value.copy(at); m.uniforms2.edge.value.set(reach * 0.75, reach * 1.9); m.uniforms2.amount.value = 0; mesh.material = m; mesh.receiveShadow = true; mesh.renderOrder = -4; mesh.visible = false; this.land.add(mesh); return mesh; };
+      const near = (kindOf, mesh) => { const m = boards(kindOf, { scale, contact: this.contact, sharp: true, night, setting }); m.uniforms2.turn.value.copy(at); m.uniforms2.edge.value.set(reach * 0.75, reach * 1.9); m.uniforms2.amount.value = 0; mesh.material = m; mesh.receiveShadow = true; mesh.renderOrder = -4; mesh.visible = false; this.land.add(mesh); return mesh; };
       w.near = [near(kind === 'floor' ? 'floor' : 'desk', new THREE.Mesh(new THREE.PlaneGeometry(reach * 4, reach * 4)))]; w.near[0].position.set(mid[0], mid[1], z - reach * 2e-4); if (kind === 'wall') { const f = near('wall', new THREE.Mesh(new THREE.PlaneGeometry(reach * 4, reach * 4).rotateX(Math.PI / 2))); f.rotation.z = a; f.position.set(mid[0] + out[0] * (back + 0.05), mid[1] + out[1] * (back + 0.05), z + reach * 2 - 1); w.near.push(f); }
       Object.assign(w, { key, kind, scale, from: sun, z }); this.world = w; if (before) this.leave(before); if (this.there.v > 0.5) this.mood();
     }
     return reach;
   }
-  place(kind, z, box, view) {
-    this.placed = [kind, z, box, view]; const reach = this.build(kind, z, box, view), mid = box.mid;
+  place(kind, z, box, view, setting = 'workshop') {
+    this.placed = [kind, z, box, view, setting]; const reach = this.build(kind, z, box, view, setting), under = UNDER[setting], mid = box.mid;
     for (const m of this.mats) { m.gone = true; m.alpha.to = 0; }
-    if (kind === 'desk') { const step = [1, 2, 5, 10, 20, 50, 100].find((q) => Math.max(box.size[0], box.size[1]) / q < 34) ?? 200, five = step * 5, wide = (v) => Math.ceil((v * 1.18 + five) / five / 2) * 2 * five, m = { x: mid[0], y: mid[1], w: Math.max(wide(box.size[0]), wide(box.size[1]) * 1.3), d: Math.max(wide(box.size[1]), wide(box.size[0]) * 0.7), minor: step }, key = `play${[m.x, m.y, m.w, m.d, z].map(Math.round).join()}`, old = this.mats.find((q) => q.key === key); if (old) { old.gone = false; old.alpha.to = 1; } else { const mesh = mat(m, this.renderer); mesh.position.set(m.x, m.y, z - 0.05); mesh.rotation.z = this.world.turn; mesh.material.opacity = 0; this.land.add(mesh); const alpha = new Glide(0, 0.3); alpha.to = 1; this.mats.push({ mesh, board: null, alpha, key }); } }
+    if (kind === 'desk' && under !== null) { const step = [1, 2, 5, 10, 20, 50, 100].find((q) => Math.max(box.size[0], box.size[1]) / q < 34) ?? 200, five = step * 5, wide = (v) => Math.ceil((v * 1.18 + five) / five / 2) * 2 * five, m = { x: mid[0], y: mid[1], w: Math.max(wide(box.size[0]), wide(box.size[1]) * 1.3), d: Math.max(wide(box.size[1]), wide(box.size[0]) * 0.7), minor: step, tint: under }, key = `play${setting}${[m.x, m.y, m.w, m.d, z].map(Math.round).join()}`, old = this.mats.find((q) => q.key === key); if (old) { old.gone = false; old.alpha.to = 1; } else { const mesh = mat(m, this.renderer); mesh.position.set(m.x, m.y, z - 0.05); mesh.rotation.z = this.world.turn; mesh.material.opacity = 0; this.land.add(mesh); const alpha = new Glide(0, 0.3); alpha.to = 1; this.mats.push({ mesh, board: null, alpha, key }); } }
     this.there.to = 1; this.sunny = this.world.from; const r = Math.max(...box.size) * 1.35; this.spot = { x: mid[0], y: mid[1], z, size: Math.max(box.size[0], box.size[1]) * 1.7, reach: Math.max(3, reach * 0.14) }; this.aim(box.lo, box.hi, z, r, this.sunny); this.limits(); this.draw();
   }
   /** You cannot look up through a table. */
@@ -344,3 +344,6 @@ function plate(w, d, renderer) {
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = renderer.capabilities.getMaxAnisotropy(); const o = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map, roughness: 0.62, metalness: 0.25, transparent: true, depthWrite: false })); o.receiveShadow = true; o.renderOrder = -1; return o;
 }
 export { THREE };
+
+// What lies under small work: a cutting mat in the workshop, a pad, a board or a cloth elsewhere. Null: the bare ground.
+const UNDER = { desk: '#3f5a52', kitchen: '#b98350', home: '#e6dcc6', playroom: null, playground: null, street: null };

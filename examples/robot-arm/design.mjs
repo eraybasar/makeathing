@@ -43,7 +43,8 @@ export default ({ upper, fore }, k) => {
   const screw = (size, o) => k.screw(size, { tapping: true, ...o }), own = { comesWith: servo.buy }, hornScrew = { ...k.screw('2x4', { ...own, bites: true }), label: 'Horn screw', at: [0, 0, horn.face + horn.thick] };
   const screws = (on) => ({ ...screw('2x8', own), on, placements: servo.screws.map((p) => ({ at: p })) });
   return {
-    desk: {
+    setting: 'workshop', desk: {
+      things: ['screwdriver', 'cookie'],
       books: [['A Farewell to Arm', 'Ernest Servoway'], ['Give Me a Hand', 'Some assembly required'], ['Can You Pass the Salt?', 'Four servos, one job']],
       stickies: ['Need a hand? I am one', 'Do NOT teach it to press Print'],
     },

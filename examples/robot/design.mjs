@@ -29,7 +29,8 @@ export default ({ tall, arm }, k) => {
 
   const side = 19 + 0.4 + 4, step = 5 + 0.4 + 5.5;
   return {
-    desk: {
+    setting: 'playroom', desk: {
+      things: ['car', 'brick'],
       note: ['[x] head bounces', '[x] waves back', '[ ] pays rent', 'coin drawer = salary'],
     },
     title: 'Pocket robot', about: 'It poses, its head bounces on a spring, and there is a drawer for a coin',

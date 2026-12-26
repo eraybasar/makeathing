@@ -37,7 +37,7 @@ Section cuts are solid, and the removed half stays as a ghost. Measure between a
 
 ![The robot waving while the room goes dark and its lights glow](site/media/try.gif)
 
-Play with the object under real physics on a desk, a floor or a wall, next to things of known size. Press the labels on its parts, or drag anything. Lights light up, joints hold or swing. Stress test a part. Find clashes, thin walls and overhangs.
+Play with the object under real physics in a place that suits it: a toy in the playroom, a machine on the workbench, a pen holder on a desk. Press the labels on its parts, or drag anything. Lights light up, joints hold or swing. Stress test a part. Find clashes, thin walls and overhangs.
 
 ### Follow the build
 

@@ -1,5 +1,6 @@
+import { settingOf, THINGS } from '../settings.js';
 import { joke, litter } from './titles.js';
-import { note, sticky, STICKY } from './paper.js';
+import { note, sticky, chalk, STICKY } from './paper.js';
 import { h, live, api, download, copy, within } from './ui.js';
 import { Stage, THREE, around } from './stage.js';
 import { sample } from './surface.js';
@@ -125,7 +126,7 @@ function save(format, { part, make } = {}) {
 }
 
 /* ---------- moving between tabs ---------- */
-let warming = 0; const placeOf = (d, scene) => scene?.place ?? (Math.max(...stage.box({ at: 'rest' }).size) > 430 ? 'floor' : 'desk');
+let warming = 0; const where = (d, scene) => settingOf(d, scene), placeOf = (d, scene) => scene?.place ?? (Math.max(...stage.box({ at: 'rest' }).size) > 430 ? 'floor' : 'desk');
 function go(tab) { if (tab === S.tab || !D()) return; if (S.tab === 'design') S.facing = stage.facing; S.tab = tab; app.classList.toggle('testing', tab !== 'design'); app.classList.toggle('trying', tab === 'test'); S.open = null; setTool('turn'); head(); enter({ fresh: true }); }
 /** Bring the stage to what this tab shows. Nothing is thrown away: parts, cut and camera all travel from where they are. */
 function enter({ fresh, first, reload, brisk } = {}) {
@@ -133,7 +134,7 @@ function enter({ fresh, first, reload, brisk } = {}) {
   stopSim(); stage.clearExtras(); stage.ontick = null; S.aim = null; if (S.tab !== 'make') { shop.shut(); loom.film = null; pinCard(null); stage.grow = null; stage.printing(null); F.on = false; F.free = false; } flags.clear(); const same = stage.design === d; stage.show(d); wipe(); if (!reload) measure.points = []; over.replaceChildren();
   if (first) fit(true);
   const design = S.tab === 'design'; stage.only = null; stage.ghosts = null; stage.hidden = design ? new Set([...S.hidden, ...(S.only ? d.parts.filter((p) => !S.only.includes(p.id)).map((p) => p.id) : [])]) : new Set(); stage.slicer(design ? S.section : null); stage.explode(design ? S.explode : 0); stage.selected = S.tab === 'test' ? new Set() : S.sel;
-  if (S.tab !== 'test' || !S.test) stage.heatOff(); unpin(); if (S.tab !== 'test') { clearTimeout(warming); warming = setTimeout(() => { if (S.tab === 'design') stage.warm(placeOf(D(), Object.values(D().scenes)[0]), D().view ?? [1, -1.5, 0.85]); }, 1400); }
+  if (S.tab !== 'test' || !S.test) stage.heatOff(); unpin(); if (S.tab !== 'test') { clearTimeout(warming); warming = setTimeout(() => { if (S.tab === 'design') stage.warm(placeOf(D(), Object.values(D().scenes)[0]), D().view ?? [1, -1.5, 0.85], where(D(), Object.values(D().scenes)[0])); }, 1400); }
   if (design) { stage.appear(); if (fresh || !same) stage.layout(null, { ms: fresh ? 800 : brisk ? 140 : 420, lift: fresh ? 0.12 * stage.reachOf : 0, stagger: fresh ? 14 : 0 }); stage.sheets(); quietly(() => designPanel(fresh)); if (first) { stage.look(d.view ?? [1, -1.5, 0.85], { box: stage.box({ at: 'rest' }), ms: 0 }); } else if (fresh) stage.look(S.facing, { box: stage.box({ at: S.explode ? 'apart' : 'rest' }), ms: 950 }); }
   else if (S.tab === 'test') testTab(fresh); else makeTab(fresh);
   tools(); inspect(); sketching(first);
@@ -362,17 +363,20 @@ const scenes = () => (Object.keys(D().scenes).length ? D().scenes : { default: S
 function testTab(fresh) { if (S.test && !D().tests[S.test]) S.test = null; testPanel(fresh); if (S.test) { if (S.stress[S.test]) stressView(); else stress(S.test); } else runScene(scenes()[S.scene] ? S.scene : Object.keys(scenes())[0]); }
 /** The first book in a scene is about the object itself. */
 const scripted = (d, scene) => { const first = (scene.props ?? []).find((p) => p.look === 'book' && !p.title); return first ? { ...scene, props: scene.props.map((p) => (p === first ? { ...p, title: joke(d) } : p)) } : scene; };
-/** What lies about on any desk: a book behind the work and a pencil in front of it, unless the design brought its own. */
+// What somebody would draw with there.
+const DRAWS = { workshop: ['pencil', '#f0b429', 7.2, 172], desk: ['pencil', '#2f6fd0', 7.2, 172], playroom: ['crayon', '#d8492f', 9, 92], playground: ['chalk', '#ffc2d0', 13, 88], street: ['chalk', '#f3ead8', 13, 88] };
+/** What lies about: a book behind the work, something to draw with in front of it, and the maker's own things beside it, unless the design brought its own. */
 function desk(d, scene, s) {
   if (placeOf(d, scene) !== 'desk' || scene.floor === false) return []; const has = (look) => (scene.props ?? []).some((p) => p.look === look), view = d.view ?? [1, -1.5, 0.85], n = Math.hypot(view[0], view[1]) || 1, v = [view[0] / n, view[1] / n], r = [-v[1], v[0]], list = [];
   const own = boxOver(s.rest), round = (list) => around([own, ...list.map((p) => { const half = Math.hypot(...(p.size ?? [40])) / 2, c = p.at ?? [0, 0, 0]; return { lo: c.map((q) => q - half), hi: c.map((q) => q + half) }; })]), all = round(scene.props ?? []), main = round((scene.props ?? []).filter((p) => !p.dressing)), reach = (b, a) => (Math.abs(a[0]) * (b.hi[0] - b.lo[0]) + Math.abs(a[1]) * (b.hi[1] - b.lo[1])) / 2, turn = (Math.atan2(r[1], r[0]) * 180) / Math.PI;
   const spot = (b, side, near, z) => [0, 1].map((k) => (b.lo[k] + b.hi[k]) / 2 + r[k] * side + v[k] * near).concat(s.floor + z + 0.3 - s.shift[2]);
   if (litter(d).book && !has('book')) list.push({ id: 'desk book', title: joke(d), dressing: true, shape: 'box', look: 'book', size: [135, 200, 24], mass: 360, turn: [0, 0, turn + 11], at: spot(main, -reach(main, r) * 0.7 - 40, -reach(main, v) - 128, 12), color: '#2f6f7a' });
-  if (!has('pencil')) list.push({ id: 'desk pencil', dressing: true, shape: 'box', look: 'pencil', size: [7.2, 7.2, 172], mass: 5, friction: 0.8, turn: [90, 0, turn + 97], at: spot(all, -reach(own, r) * 0.2 - 50, reach(all, v) + 30, 3.6), color: '#f0b429' });
+  const draws = DRAWS[where(d, scene)]; if (draws && !has('pencil')) { const [look, color, w, l] = draws; list.push({ id: 'desk pencil', dressing: true, shape: 'box', look, size: [w, w, l], mass: 5, friction: 0.8, turn: [90, 0, turn + 97], at: spot(all, -reach(own, r) * 0.2 - 50, reach(all, v) + 30, w / 2), color }); }
+  const R = reach(all, r), W = reach(all, v), beside = [[1, -44, -24], [-1, W * 0.45, 16], [1, 78, 38]]; (d.desk?.things ?? []).slice(0, ['playground', 'street'].includes(where(d, scene)) ? 2 : 3).forEach(([name, color], i) => { const t = THINGS[name], wide = Math.max(...t.size.slice(0, t.shape === 'cylinder' ? 1 : 2)) / 2, [side, near, lean] = beside[i]; list.push({ id: `thing ${name} ${i}`, dressing: true, look: name, friction: 0.8, ...t, color: color ?? t.color, turn: [0, 0, turn + lean], at: spot(all, side * (R + wide + 26), near, t.shape === 'box' ? t.size[2] / 2 : t.size.at(-1) / 2) }); });
   return list;
 }
 /** The note and the stickies about this design: on the desk around it, or on the wall beside it. */
-function papers(d, kind, main, all, view, z) {
+function papers(d, kind, main, all, view, z, place) {
   if (kind === 'floor') return []; const n = Math.hypot(view[0], view[1]) || 1, v = [view[0] / n, view[1] / n], r = [-v[1], v[0]], reach = (b, a) => (Math.abs(a[0]) * (b.hi[0] - b.lo[0]) + Math.abs(a[1]) * (b.hi[1] - b.lo[1])) / 2, words = litter(d), size = [0, 1, 2].map((k) => main.hi[k] - main.lo[k]), sticks = words.stickies.map((t, i) => sticky(t, STICKY[i % 3]));
   const page = words.note && note(d, { lines: words.note, view: d.view ?? [1, -1.5, 0.85], size }), turn = Math.atan2(r[1], r[0]);
   if (kind === 'wall') {
@@ -381,6 +385,10 @@ function papers(d, kind, main, all, view, z) {
     if (page) pin(page, half + 118, 20, -0.03); sticks.forEach((m, i) => pin(m, i === 2 ? half + 80 : -half - 56, i === 1 ? -52 : i ? -95 : 40, [0.05, -0.06, 0.04][i])); return page ? [page, ...sticks] : sticks;
   }
   const lay = (m, side, near, up, lean) => { const b = [0, 1].map((k) => (all.lo[k] + all.hi[k]) / 2 + r[k] * side + v[k] * near); m.position.set(b[0], b[1], z + up); m.rotation.z = turn + lean; }, R = reach(all, r), V = reach(all, v);
+  if (place === 'playground' || place === 'street') {
+    const text = words.note ?? (words.stickies[0] ?? '').split(' ').reduce((l, q) => { if (l.length && `${l.at(-1)} ${q}`.length <= 15) l[l.length - 1] += ` ${q}`; else if (q) l.push(q); return l; }, []); if (!text.length) return [];
+    const w = Math.min(125, Math.max(56, R * 1.7)), h = text.length * w * 0.24, m = chalk(text, w, h); lay(m, Math.min(R, 60) + w * 0.42, V + w * 0.06 + h / 2, 0.4, -0.06); return [m];
+  }
   const book = words.book || Object.values(sim.bodies).some((b) => b.prop?.look === 'book'); if (page) { if (book) lay(page, -R * 0.2 - 60, V + 92, 0.3, 0.07); else lay(page, -R * 0.6 - 44, -V - 84, 0.3, 0.12); } const spots = [[Math.max(80, R * 0.35 + 40), V + 66, -0.12], [Math.max(66, R * 0.35 + 26), V + 152, 0.1], [R * 0.5 + 30, -V - 62, -0.08]]; sticks.forEach((m, i) => lay(m, spots[i][0], spots[i][1], 0.35, spots[i][2])); return page ? [page, ...sticks] : sticks;
 }
 async function runScene(id, go) {
@@ -398,7 +406,7 @@ async function runScene(id, go) {
   place(); const main = around([boxOver(now)]), box = around([main, ...extra.filter(({ p }) => !p.prop.dressing).map(({ e, p }) => { const r = Math.max(...(p.prop.size ?? [40])) / 2, c = e.mesh.position.toArray(); return { lo: c.map((v) => v - r), hi: c.map((v) => v + r) }; })]); S.aim = () => box;
   stage.layout((i) => now[i.id], { live: true, ms: 650, stagger: 10 }); 
   const view = d.view ?? [1, -1.5, 0.85], flat = Math.hypot(view[0], view[1]) || 1, kind = placeOf(d, scene); S.where = kind;
-  if (scene.floor === false) stage.sheets(sim.floor); else { stage.place(kind, sim.floor, box, view); stage.papers(papers(d, kind, main, around([main, ...extra.filter(({ p }) => !p.prop.dressing).map(({ e }) => { const q = new THREE.Box3().setFromObject(e.mesh); return { lo: q.min.toArray(), hi: q.max.toArray() }; })]), view, sim.floor)); } if (!same) stage.look([view[0], view[1], flat * (kind === 'floor' ? 0.32 : kind === 'desk' ? 0.34 : 0.22)], { box, tight: 1.2, ms: 1100 }); label(scene);
+  if (scene.floor === false) stage.sheets(sim.floor); else { stage.place(kind, sim.floor, box, view, where(d, scene)); stage.papers(papers(d, kind, main, around([main, ...extra.filter(({ p }) => !p.prop.dressing).map(({ e }) => { const q = new THREE.Box3().setFromObject(e.mesh); return { lo: q.min.toArray(), hi: q.max.toArray() }; })]), view, sim.floor, where(d, scene))); } if (!same) stage.look([view[0], view[1], flat * (kind === 'floor' ? 0.32 : kind === 'desk' ? 0.25 : 0.22)], { box, tight: 1.2, ms: 1100 }); label(scene);
   stage.ontick = (t, dt) => { if (!sim) return; if (playing && !stage.settling) { behind = Math.min(0.05, behind + dt); while (behind > sim.world.timestep) { sim.step(); behind -= sim.world.timestep; landed(); } } place(); const read = side.querySelector('#leaning'); if (read) { const r = sim.report().base; for (const [e, text] of [[read, r ? fmt(r.tilt) : '0'], [side.querySelector('#moved'), r ? fmt(r.moved, 0) : '0']]) if (e.textContent !== text) e.textContent = text; } };
   lights(); testPanel(); tools(); if (go && poised) startScene();
 }

@@ -1,4 +1,5 @@
 // Runs in a separate, locked-down process: design code gets the CAD toolbox and nothing else.
+import { SETTINGS, THINGS, MOST } from './settings.js';
 import module from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -34,9 +35,10 @@ const sprung = (j, id) => {
   if (j.follows) throw new Error(`${id}: a joint cannot both follow another and have a spring.`); return { rate, damping };
 };
 const drag = (v, id) => { if (!Number.isFinite(v) || v < 0) throw new Error(`${id}: friction is 0 (spins freely), 1 (normal) or more (stiffer).`); return v; };
-/** What lies on the desk about this design: { books: [[title, author]], note: [lines], stickies: [texts] }. */
+/** What lies on the desk about this design: { books: [[title, author]], note: [lines], stickies: [texts], things: [name or [name, colour]] }. */
 const said = (v, most) => (typeof v === 'string' ? v.trim().slice(0, most) : '');
-const desk = (v) => { const o = v && typeof v === 'object' ? v : {}, many = (q) => (Array.isArray(q) ? q : q ? [q] : []); return { books: many(o.books).slice(0, 12).map((q) => (Array.isArray(q) ? q : [q]).slice(0, 2).map((t) => said(t, 70))).filter((q) => q[0]).map(([t, by = '']) => [t, by]), note: many(o.note).map((t) => said(t, 60)).filter(Boolean).slice(0, 6), stickies: many(o.stickies).map((t) => said(t, 60)).filter(Boolean).slice(0, 3) }; };
+const desk = (v) => { const o = v && typeof v === 'object' ? v : {}, many = (q) => (Array.isArray(q) ? q : q ? [q] : []); return { books: many(o.books).slice(0, 12).map((q) => (Array.isArray(q) ? q : [q]).slice(0, 2).map((t) => said(t, 70))).filter((q) => q[0]).map(([t, by = '']) => [t, by]), note: many(o.note).map((t) => said(t, 60)).filter(Boolean).slice(0, 6), stickies: many(o.stickies).map((t) => said(t, 60)).filter(Boolean).slice(0, 3), things: many(o.things).map((q) => (typeof q === 'string' ? [q] : Array.isArray(q) ? q : [])).filter(([n]) => { if (n != null && !Object.hasOwn(THINGS, n)) throw new Error(`desk: there is no "${n}" to lay out. There is ${Object.keys(THINGS).join(', ')}.`); return n != null; }).slice(0, MOST).map(([n, c]) => (/^#[0-9a-f]{6}$/i.test(c ?? '') ? [n, c] : [n])) }; };
+const place = (v, what) => { if (v != null && !SETTINGS.includes(v)) throw new Error(`${what} is one of ${SETTINGS.join(', ')}, got ${JSON.stringify(v)}.`); return v ?? null; };
 const list = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const vec = (v, what) => { if (!Array.isArray(v) || v.length !== 3 || !v.every(Number.isFinite)) throw new Error(`${what} must be three numbers, got ${JSON.stringify(v)}.`); return v; };
 
@@ -136,7 +138,8 @@ async function run(job) {
     }
   }
   const { wires, guides } = readWires(made, parts, instances, joints);
-  const design = { title: made.title ?? 'Untitled', about: made.about ?? '', desk: desk(made.desk), params, parts, instances, joints, scenes: made.scenes ?? {}, tests: made.tests ?? {}, plan: made.plan ?? {}, risks: list(made.risks), view: made.view ? vec(made.view, 'view') : null, wires, guides, warnings };
+  const design = { title: made.title ?? 'Untitled', about: made.about ?? '', desk: desk(made.desk), setting: place(made.setting, 'setting'), params, parts, instances, joints, scenes: made.scenes ?? {}, tests: made.tests ?? {}, plan: made.plan ?? {}, risks: list(made.risks), view: made.view ? vec(made.view, 'view') : null, wires, guides, warnings };
+  for (const [id, q] of Object.entries(design.scenes)) place(q?.setting, `scene "${id}": setting`);
   { const a = audit(design), f = forgotten(design); design.power = a.power; warnings.push(...a.notes); if (f.length) warnings.push(`The steps never mention ${f.join(', ')}. Every part needs a step that puts it in.`); }
   for (const [id, t] of Object.entries(design.tests)) if (!made.parts[t.part]) throw new Error(`Stress test "${id}" names part "${t.part}", which does not exist.`);
 

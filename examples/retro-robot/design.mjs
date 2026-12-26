@@ -60,7 +60,7 @@ export default ({ star }, k) => {
 
   return {
     title: 'Retro robot', about: 'A shelf robot with a glowing visor and star. The head turns, the arms swing.', view: [0.75, -1.5, 0.55],
-    desk: { books: [['I, Night Light', 'An autobiography'], ['The Bright Side of Being Hollow', 'Three AAs and a dream']], stickies: ['Off switch is on his back. He knows', 'He is not staring. That is the visor'] },
+    setting: 'playroom', desk: { things: ['cube', 'cassette'], books: [['I, Night Light', 'An autobiography'], ['The Bright Side of Being Hollow', 'Three AAs and a dream']], stickies: ['Off switch is on his back. He knows', 'He is not staring. That is the visor'] },
     parts: {
       legs: print(legs, white, { label: 'Legs' }),
       toe: print(k.box(28, 6, 2.4), red, { label: 'Toe stripe', placements: sides.map((s) => ({ at: [s * 21.5, -29.5 + 0.733 * 1.2, 27 - 0.681 * 1.2], rotate: [tilt, 0, 0] })) }),
