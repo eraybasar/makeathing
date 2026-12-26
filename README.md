@@ -47,9 +47,9 @@ The build plays as a film you can pause, scrub and step through: beds print laye
 
 ### Wire it up
 
-![A wire being cut and soldered inside a robot arm's base](site/media/wires.gif)
+![The bobblehead's head lights being connected, one wire at a time](site/media/patch-wires.gif)
 
-Servos, boards, sockets, LEDs and switches with real ports, and every cable between them: long enough for each moving joint, and checked for missing connections, power, voltage, ground and walls in the way. Make shows which pin goes where, and the tool in your hand. See `examples/robot-arm`.
+Servos, boards, sockets, LEDs and switches with real ports, and every cable between them: long enough for each moving joint, and checked for missing connections, power, voltage, ground and walls in the way. Make shows which pin goes where, and the tool in your hand. For one with motors and a controller, see `examples/robot-arm`.
 
 ## In your agent
 
