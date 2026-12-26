@@ -15,6 +15,7 @@ import { Loom } from './loom.js';
 import { lengthNote, lit as shining } from '../wiring.js';
 import { Shop } from './shop.js';
 import { Draft } from './draft.js';
+import { Tips } from './tips.js';
 import { Joints, leader, limits, clampTo } from './joints.js';
 import { Notes } from './notes.js';
 import { MAKES, PICKS, KINDS } from '../materials.js';
@@ -29,9 +30,9 @@ const host = h('main', { id: 'stage' }), title = h('h1', {}, 'Makeathing'), vers
 const TABS = [['design', 'Design'], ['test', 'Try it'], ['make', 'Make']], tabs = h('nav', { class: 'tabs', role: 'tablist' }, TABS.map(([id, n], k) => h('button', { role: 'tab', id: `tab-${id}`, 'aria-label': n, title: `Step ${k + 1}: ${n} (${k + 1})`, onclick: () => go(id) }, icon(id), h('span', {}, n))));
 const toggle = h('button', { class: 'only-icon', 'aria-label': 'Show or hide the details panel', onclick: () => { S.panel = !S.panel; fit(); } }, icon('panel'));
 app.append(host, h('header', {}, h('div', { class: 'name' }, title, versions), tabs, right), side, info);
-const stage = new Stage(host), ink = h('canvas', { id: 'ink' }), bar = h('div', { class: 'bar', role: 'toolbar', 'aria-label': 'Tools' }), tray = h('div', { class: 'tray' }), over = h('div', {}), grip = h('button', { class: 'grip', 'aria-label': 'Slide the cut', hidden: '' }, icon('swap')), work = h('div', { class: 'work', hidden: '' });
+const stage = new Stage(host), tips = new Tips(stage), ink = h('canvas', { id: 'ink' }), bar = h('div', { class: 'bar', role: 'toolbar', 'aria-label': 'Tools' }), tray = h('div', { class: 'tray' }), over = h('div', {}), grip = h('button', { class: 'grip', 'aria-label': 'Slide the cut', hidden: '' }, icon('swap')), work = h('div', { class: 'work', hidden: '' });
 const compass = cube((n) => stage.look(n, { box: aim() })), slideKey = h('button', { class: 'only-icon', 'aria-label': 'Move the view (V)', 'aria-pressed': 'false', title: 'Move the view: drag to slide it. Right-drag or Shift-drag also works at any time.', onclick: () => setPan(!S.pan) }, icon('move')), views = h('div', { class: 'views' }, compass, slideKey, h('button', { class: 'only-icon', 'aria-label': 'Starting view (F)', title: 'Starting view', onclick: () => stage.look(D()?.view ?? [1, -1.5, 0.85], { box: aim() }) }, icon('home')));
-const notes = new Notes(stage, host); host.append(ink, over, grip, work); app.append(h('div', { class: 'dock' }, tray, bar), views);
+const notes = new Notes(stage, host); host.append(ink, over, grip, work); app.append(h('div', { class: 'dock' }, tray, bar), views); tips.others = () => [bar, views];
 const aim = () => S.aim?.() ?? stage.box({ at: S.tab === 'design' && S.explode ? 'apart' : 'now' });
 /** Slide panels and tell the stage how much room is left. */
 function fit(now) {
@@ -132,7 +133,7 @@ function enter({ fresh, first, reload, brisk } = {}) {
   stopSim(); stage.clearExtras(); stage.ontick = null; S.aim = null; if (S.tab !== 'make') { shop.shut(); loom.film = null; pinCard(null); stage.grow = null; stage.printing(null); F.on = false; F.free = false; } flags.clear(); const same = stage.design === d; stage.show(d); wipe(); if (!reload) measure.points = []; over.replaceChildren();
   if (first) fit(true);
   const design = S.tab === 'design'; stage.only = null; stage.ghosts = null; stage.hidden = design ? new Set([...S.hidden, ...(S.only ? d.parts.filter((p) => !S.only.includes(p.id)).map((p) => p.id) : [])]) : new Set(); stage.slicer(design ? S.section : null); stage.explode(design ? S.explode : 0); stage.selected = S.tab === 'test' ? new Set() : S.sel;
-  if (S.tab !== 'test' || !S.test) stage.heatOff(); pins = []; if (S.tab !== 'test') { clearTimeout(warming); warming = setTimeout(() => { if (S.tab === 'design') stage.warm(placeOf(D(), Object.values(D().scenes)[0]), D().view ?? [1, -1.5, 0.85]); }, 1400); }
+  if (S.tab !== 'test' || !S.test) stage.heatOff(); unpin(); if (S.tab !== 'test') { clearTimeout(warming); warming = setTimeout(() => { if (S.tab === 'design') stage.warm(placeOf(D(), Object.values(D().scenes)[0]), D().view ?? [1, -1.5, 0.85]); }, 1400); }
   if (design) { stage.appear(); if (fresh || !same) stage.layout(null, { ms: fresh ? 800 : brisk ? 140 : 420, lift: fresh ? 0.12 * stage.reachOf : 0, stagger: fresh ? 14 : 0 }); stage.sheets(); quietly(() => designPanel(fresh)); if (first) { stage.look(d.view ?? [1, -1.5, 0.85], { box: stage.box({ at: 'rest' }), ms: 0 }); } else if (fresh) stage.look(S.facing, { box: stage.box({ at: S.explode ? 'apart' : 'rest' }), ms: 950 }); }
   else if (S.tab === 'test') testTab(fresh); else makeTab(fresh);
   tools(); inspect(); sketching(first);
@@ -304,7 +305,7 @@ stage.onframe = () => {
   if (draft.on) { const b = draft.box(S.state.sketch?.part) ?? draft.box(); if (b) flag('draft', [b.mid[0], b.mid[1], b.hi[2]], S.doing); } sweepFlags('draft');
   const k = S.tab === 'design' ? stage.grip : null; grip.hidden = !k; if (k) { grip.style.transform = `translate(${k.at[0]}px, ${k.at[1]}px) translate(-50%, -50%)`; grip.firstChild.style.transform = `rotate(${Math.atan2(k.along[1], k.along[0])}rad)`; grip.reach = k; }
   if (pin && over.querySelector('.pop') && S.tool === 'comment') { const g = wipe(); dotAt(g, stage.project(pin)); }
-  if (pins.length) pinned(); if (S.tab === 'test' && (held || S.line)) { const g = wipe(); S.line = !!held; if (held) { const [a, b] = held.line().map((q) => stage.project(q)); g.lineWidth = 2; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.setLineDash([]); dotAt(g, a, 5); dotAt(g, b, 4); } }
+  if (S.tab === 'test' && (held || S.line)) { const g = wipe(); S.line = !!held; if (held) { const [a, b] = held.line().map((q) => stage.project(q)); g.lineWidth = 2; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.setLineDash([]); dotAt(g, a, 5); dotAt(g, b, 4); } }
   if (S.tab !== 'design' || S.tool !== 'measure') return; const g = wipe(), p = measure.points.map((q) => stage.project(q)); if (p[1]) { g.beginPath(); g.moveTo(...p[0]); g.lineTo(...p[1]); g.stroke(); } p.forEach((q) => dotAt(g, q, 4.5));
   if (p[1]) { const d = measure.points[1].map((v, n) => v - measure.points[0][n]), text = `${fmt(Math.hypot(...d), 2)} mm`, parts = d.map((v, n) => (Math.abs(v) > 0.005 ? `${'XYZ'[n]} ${fmt(Math.abs(v), 2)}` : null)).filter(Boolean), sub = parts.length > 1 ? parts.join('   ') : '', x = (p[0][0] + p[1][0]) / 2, y = (p[0][1] + p[1][1]) / 2 - 26; g.font = '500 12px system-ui'; const w2 = g.measureText(sub).width; g.font = '650 15px system-ui'; const w = Math.max(g.measureText(text).width, w2) + 22, t = sub ? 44 : 28; g.fillStyle = '#17262af2'; g.beginPath(); g.roundRect(x - w / 2, y - t, w, t, 8); g.fill(); g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(text, x, y - t + 19); if (sub) { g.font = '500 12px system-ui'; g.fillStyle = '#ffffffb8'; g.fillText(sub, x, y - 9); } g.textAlign = 'start'; }
 };
@@ -355,7 +356,7 @@ let sim = null, playing = false, poised = false, held = null, RAPIER = null, run
 function startScene() { if (!sim) return; poised = false; playing = true; if (sim.waiting) sim.begin(); tools(); testPanel(); }
 /** Let each lamp shine whose circuit is closed. */
 function lights() { const d = D(), on = S.tab === 'test' && !!sim; stage.lamps.set(on ? shining(d, S.off) : new Set()); stage.glim.to = on && d.parts.some((p) => p.lamp) ? S.room : 1; for (const i of stage.items) if (i.part.toggle) for (const m of [i.mesh, i.lines]) m.rotation.z = S.off.has(i.id) ? Math.PI : 0; stage.reshade = true; stage.draw(); }
-const flip = (id) => { if (S.off.has(id)) S.off.delete(id); else S.off.add(id); lights(); testPanel(); for (const p of pins) if (p.flips) p.b.textContent = S.off.has(p.flips) ? 'Switch on' : 'Switch off'; };
+const flip = (id) => { if (S.off.has(id)) S.off.delete(id); else S.off.add(id); lights(); testPanel(); for (const p of pins) if (p.flips) { p.b.textContent = S.off.has(p.flips) ? 'Switch on' : 'Switch off'; p.wide = p.b.offsetWidth; } };
 function stopSim() { run++; poised = false; sim?.free(); sim = null; held = null; stage.ontick = null; stage.controls.enabled = true; if (D()) lights(); }
 const scenes = () => (Object.keys(D().scenes).length ? D().scenes : { default: SCENE });
 function testTab(fresh) { if (S.test && !D().tests[S.test]) S.test = null; testPanel(fresh); if (S.test) { if (S.stress[S.test]) stressView(); else stress(S.test); } else runScene(scenes()[S.scene] ? S.scene : Object.keys(scenes())[0]); }
@@ -383,7 +384,7 @@ function papers(d, kind, main, all, view, z) {
   const book = words.book || Object.values(sim.bodies).some((b) => b.prop?.look === 'book'); if (page) { if (book) lay(page, -R * 0.2 - 60, V + 92, 0.3, 0.07); else lay(page, -R * 0.6 - 44, -V - 84, 0.3, 0.12); } const spots = [[Math.max(80, R * 0.35 + 40), V + 66, -0.12], [Math.max(66, R * 0.35 + 26), V + 152, 0.1], [R * 0.5 + 30, -V - 62, -0.08]]; sticks.forEach((m, i) => lay(m, spots[i][0], spots[i][1], 0.35, spots[i][2])); return page ? [page, ...sticks] : sticks;
 }
 async function runScene(id, go) {
-  stopSim(); stage.clearExtras(); stage.heatOff(); stage.ghosts = null; stage.appear(); pins = []; over.replaceChildren(); const same = S.scene === id && stage.there.to > 0; S.scene = id; S.test = null; const mine = run;
+  stopSim(); stage.clearExtras(); stage.heatOff(); stage.ghosts = null; stage.appear(); unpin(); over.replaceChildren(); const same = S.scene === id && stage.there.to > 0; S.scene = id; S.test = null; const mine = run;
   if (!RAPIER) { work.hidden = false; const m = (await import('@dimforge/rapier3d-compat')).default; await m.init(); RAPIER = m; work.hidden = true; if (mine !== run || S.tab !== 'test') return; }
   const d = D(), scene = scripted(d, scenes()[id]); if (d.parts.some((p) => !p.hulls)) { await shells(); if (mine !== run || S.tab !== 'test') return; } try { sim = createSim(RAPIER, d, scene, { wait: true }); } catch (e) { toast(e.message, 9000); return; }
   // Nothing starts by itself. A scene that would move on its own, or fall over, waits for "Run it"; one at rest can be handled right away.
@@ -402,31 +403,21 @@ async function runScene(id, go) {
   lights(); testPanel(); tools(); if (go && poised) startScene();
 }
 /** Buttons pinned to the parts they act on. A scene can name its own; otherwise every free joint gets one. */
-let pins = [];
+let pins = []; const unpin = () => { tips.clear(); pins = []; };
 function label(scene) {
   const list = (scene.actions ?? []).map((a) => ({ ...a, on: a.part ?? [a.push].flat()[0]?.part ?? Object.keys(a.drive ?? {})[0] }));
   if (!scene.actions) for (const l of sim.links.filter((k) => !k.follows).slice(0, 3)) list.push({ label: l.label, on: l.id, toggle: l });
   for (const i of D().instances) if (D().parts.find((p) => p.id === i.part).toggle && D().parts.some((p) => p.lamp)) list.push({ label: S.off.has(i.id) ? 'Switch on' : 'Switch off', on: i.id, flips: i.id });
-  pins = list.map((a) => { const body = sim.bodyOf(a.on), one = body && (body.members.find((i) => i.id === a.on || i.part === a.on) ?? body.members[0]), item = one && stage.items.find((i) => i.id === one.id && !i.gone), extra = stage.extra.find((e) => e.id === a.on); if (!item && !extra) return null; const b = h('button', { onclick: () => { if (a.flips) return flip(a.flips); b.classList.remove('went'); void b.offsetWidth; b.classList.add('went'); if (a.toggle) spinJoint(a.toggle); else sim.act(a); if (!playing) { playing = true; poised = false; if (sim.waiting) sim.begin(); } tools(); if (a.toggle || a.drive) testPanel(); } }, a.label), el = h('div', { class: 'pin' }, h('i'), b); return { el, b, item, extra, spot: a.at, flips: a.flips }; }).filter(Boolean);
-  if (!S.pulled) { const loose = Object.values(sim.bodies).filter((b) => b.kind !== 'fixed' && b.members.length).sort((a, b) => b.body.mass() - a.body.mass())[0], taken = new Set(pins.map((p) => p.item?.id)), one = loose && (loose.members.find((m) => !taken.has(m.id)) ?? loose.members[0]), item = one && stage.items.find((i) => i.id === one.id); if (item) { const el = h('div', { class: 'pin hintpin' }, h('i'), h('span', {}, icon('hand'), 'Drag')); pins.push({ el, b: el.lastChild, item, low: true }); } }
-  over.append(...pins.map((p) => p.el)); for (const p of pins) p.wide = p.b.offsetWidth;
+  pins = list.map((a) => { const body = sim.bodyOf(a.on), one = body && (body.members.find((i) => i.id === a.on || i.part === a.on) ?? body.members[0]), item = one && stage.items.find((i) => i.id === one.id && !i.gone), extra = stage.extra.find((e) => e.id === a.on); if (!item && !extra) return null; const b = h('button', { onclick: () => { if (a.flips) return flip(a.flips); b.classList.remove('went'); void b.offsetWidth; b.classList.add('went'); if (a.toggle) spinJoint(a.toggle); else sim.act(a); if (!playing) { playing = true; poised = false; if (sim.waiting) sim.begin(); } tools(); if (a.toggle || a.drive) testPanel(); } }, a.label), el = h('div', { class: 'pin' }, b); return { el, b, item, extra, spot: a.at, flips: a.flips }; }).filter(Boolean);
+  if (!S.pulled) { const loose = Object.values(sim.bodies).filter((b) => b.kind !== 'fixed' && b.members.length).sort((a, b) => b.body.mass() - a.body.mass())[0], taken = new Set(pins.map((p) => p.item?.id)), one = loose && (loose.members.find((m) => !taken.has(m.id)) ?? loose.members[0]), item = one && stage.items.find((i) => i.id === one.id); if (item) { const el = h('div', { class: 'pin hintpin' }, h('span', {}, icon('hand'), 'Drag')); pins.push({ el, b: el.lastChild, item, low: true }); } }
+  over.append(...pins.map((p) => p.el)); tips.set(pins);
 }
 function spinJoint(l) { if (l.spring) { sim.drive(l.id, l.drive ? null : { to: l.range?.[0] ?? -5 }); return; } if (l.range) { const mid = (l.range[0] + l.range[1]) / 2; sim.drive(l.id, { to: l.now > mid ? l.range[0] : l.range[1] }); } else sim.drive(l.id, l.drive ? null : { speed: l.type === 'hinge' ? 360 : 60 }); }
-function pinned() {
-  const placed = []; for (const p of pins) {
-    let w; if (p.item) { const { min, max } = p.item.shape.box; w = new THREE.Vector3(...(p.spot ?? [0, 1, 2].map((k) => (min[k] + max[k]) / 2 - (p.low && k === 2 ? (max[k] - min[k]) * 0.3 : 0)))).applyMatrix4(p.item.o.matrix); } else w = p.extra.mesh.position; const [x, y] = stage.project(w.toArray()); p.x = x; p.y = y; placed.push(p);
-  }
-  // Labels stand clear of the work: above it, or below for the one that says you can drag. Their stems reach down to the part.
-  const at = stage.box(), ys = Array.from({ length: 8 }, (_, n) => stage.project([0, 1, 2].map((k) => ((n >> k) & 1 ? at.hi : at.lo)[k]))[1]), over3 = Math.max(118, Math.min(...ys) - 16), under3 = Math.min(host.clientHeight - 110, Math.max(...ys) + 34);
-  placed.sort((a, b) => a.y - b.y); const done = []; for (const p of placed) { let up = p.low ? p.y - under3 : p.y - over3; if (p.extra) { const q = new THREE.Box3().setFromObject(p.extra.mesh), c = q.getCenter(new THREE.Vector3()); up = p.y - Math.max(118, stage.project([c.x, c.y, q.max.z])[1] - 22); } for (let n = 0; n < 6; n++) { const hit = done.find((q) => Math.abs(q.x - p.x) < (q.wide + p.wide) / 2 + 6 && Math.abs(q.at - (p.y - up)) < 36); if (!hit) break; up = p.y - hit.at + (p.low ? -38 : 38); }  p.at = p.y - up; done.push(p); }
-  const crowd = Math.max(0, 118 - Math.min(...done.map((q) => q.at))); // a stack that would run into the top bar moves down as one
-  for (const p of done) { const up = p.y - p.at - (p.low ? 0 : crowd); p.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`; p.el.style.setProperty('--up', `${up.toFixed(1)}px`); p.el.style.setProperty('--stem', `${Math.max(0, up > 0 ? up : -up - 30).toFixed(1)}px`); p.el.style.setProperty('--drop', up > 0 ? '0' : 'calc(100% + 8px)'); }
-}
 const boxOver = (at) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const i of stage.items) if (at[i.id]) for (const c of stage.corners(i, at[i.id])) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], c[k]); hi[k] = Math.max(hi[k], c[k]); } return { lo, hi }; };
 function grab(e) {
   if (S.pan || e.button || e.shiftKey || e.metaKey || e.ctrlKey) return; // those drags move the camera
   const p = stage.pick(e.clientX, e.clientY); if (!p) return; const body = p.item ? Object.values(sim.bodies).find((b) => b.members.some((i) => i.id === p.item.id)) : sim.bodies[p.extra.id]; if (!body || body.kind === 'fixed') return; if (!playing && poised) startScene();
-  e.stopImmediatePropagation(); stage.controls.enabled = false; canvas.setPointerCapture(e.pointerId); host.classList.add('pulling'); S.pulled = true; const hint = pins.find((q) => q.low); if (hint) { hint.el.remove(); pins = pins.filter((q) => q !== hint); }
+  e.stopImmediatePropagation(); stage.controls.enabled = false; canvas.setPointerCapture(e.pointerId); host.classList.add('pulling'); S.pulled = true; const hint = pins.find((q) => q.low); if (hint) { tips.remove(hint); pins = pins.filter((q) => q !== hint); }
   const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(stage.camera.getWorldDirection(new THREE.Vector3()), new THREE.Vector3(...p.world)), hand = sim.hold(body.id, p.world);
   held = { line: hand.line, move: (ev) => { const hit = stage.ray(ev.clientX, ev.clientY).ray.intersectPlane(plane, new THREE.Vector3()); if (hit) hand.move(hit.toArray()); }, release: () => { if (sim) hand.release(); held = null; stage.controls.enabled = true; host.classList.remove('pulling'); stage.draw(); } };
 }
@@ -443,7 +434,7 @@ function testPanel(fresh) {
     h('p', { class: 'small' }, 'Estimates, not proof. Stress tests check one part under a steady load. They leave out joints, screws, impact, fatigue and heat.'),
   ], fresh);
 }
-const stress = (id) => attempt(async () => { stopSim(); stage.clearExtras(); pins = []; over.replaceChildren(); if (stage.there.to) stage.sheets(); S.test = id; stage.layout(null, { ms: 600 }); testPanel(); tools(); if (!S.stress[id]) { if (shared) { S.test = null; throw new Error('This test was not run before sharing.'); } work.hidden = false; const d = D(); try { const r = await api.post('stress', { test: id }); if (d !== D()) return; S.stress[id] = r; } catch (e) { S.test = null; throw e; } finally { work.hidden = true; } } if (S.tab !== 'test' || S.test !== id) return; stressView(); testPanel(); tools(); });
+const stress = (id) => attempt(async () => { stopSim(); stage.clearExtras(); unpin(); over.replaceChildren(); if (stage.there.to) stage.sheets(); S.test = id; stage.layout(null, { ms: 600 }); testPanel(); tools(); if (!S.stress[id]) { if (shared) { S.test = null; throw new Error('This test was not run before sharing.'); } work.hidden = false; const d = D(); try { const r = await api.post('stress', { test: id }); if (d !== D()) return; S.stress[id] = r; } catch (e) { S.test = null; throw e; } finally { work.hidden = true; } } if (S.tab !== 'test' || S.test !== id) return; stressView(); testPanel(); tools(); });
 let painted = null;
 function stressView() {
   const r = S.stress[S.test]; if (!r?.field) return; const P = r.field.positions, colors = new Float32Array(P.length), c = new THREE.Color();

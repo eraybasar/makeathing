@@ -14,7 +14,7 @@ Your agent writes one small file. Makeathing turns it into exact solids, shows t
 
 | Design | Try it | Make |
 |---|---|---|
-| ![The robot in Design, with sliders for its joints](site/media/pi-design.webp) | ![The robot on a desk at dusk with its lights on](site/media/pi-try.webp) | ![The robot's parts on a print bed](site/media/pi-make.webp) |
+| ![The robot in Design, with sliders for its joints](site/media/pi-design.webp) | ![The robot on a desk at dusk with its lights on](site/media/stage-try.webp) | ![The robot's parts on a print bed](site/media/pi-make.webp) |
 | Exact parts, live sliders, joints you can drag | Real physics, in a real place | Printing, wiring and assembly, step by step |
 
 ### Start with your printer

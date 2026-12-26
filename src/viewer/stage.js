@@ -78,7 +78,7 @@ export class Stage {
   }
   render() {
     const r = this.renderer, c = this.camera, d = c.position.distanceTo(this.controls.target); c.near = d / 60; c.far = d * 12 + (this.reachOf ?? 1000) * 6; c.updateProjectionMatrix();
-    if (r.shadowMap.needsUpdate) this.press(); r.setRenderTarget(null); r.setClearColor(0, 0); r.clear(); if (this.world && this.there.v > 0.004) this.lens.draw(this.world, c, this.there.v, c.near, 9000 * this.world.scale + d); r.render(this.scene, c); this.lamps.bloom(r, c);
+    if (r.shadowMap.needsUpdate) this.press(); r.setRenderTarget(null); r.setClearColor(0, 0); r.clear(); if (this.world && this.there.v > 0.004) this.lens.draw(this.world, c, this.there.v, c.near, 9000 * this.world.scale + d); r.render(this.scene, c); this.tips?.draw(r, c); this.lamps.bloom(r, c);
     const on = this.items.filter((i) => i.alpha.v > 0.3 && this.selected.has(i.part.id)), over = this.items.filter((i) => i.alpha.v > 0.3 && i.part.id === this.hovered && !this.selected.has(i.part.id)); if (!on.length && !over.length) return;
     // Draw just those silhouettes off screen, then lay their edges over the picture.
     const o = this.outline, lit = this.model.children.map((g) => g.visible); r.setRenderTarget(o.target); r.setClearColor(0, 0); r.clear(); r.shadowMap.needsUpdate = false;
