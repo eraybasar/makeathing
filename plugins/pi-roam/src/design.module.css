@@ -1,0 +1,27 @@
+.frame {
+	flex: 1;
+	inline-size: 100%;
+	block-size: 100%;
+	min-block-size: 0;
+	border: 0;
+	border-radius: 6px;
+}
+
+.pinned {
+	display: grid;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.words {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.where {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}

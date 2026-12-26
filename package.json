@@ -1,0 +1,40 @@
+{
+  "name": "makeathing",
+  "version": "0.1.0",
+  "description": "Design, test and make physical objects with any coding agent. Parametric CAD, physics, stress tests and build plans over CLI and MCP.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "makeathing": "bin/makeathing.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "dist",
+    "skill",
+    "examples",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY.md"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node scripts/bundle.js",
+    "test": "node --test test/*.test.js",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "fflate": "^0.8.4",
+    "replicad": "^1.2.2",
+    "replicad-opencascadejs": "^1.2.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}

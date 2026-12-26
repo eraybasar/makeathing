@@ -1,0 +1,8 @@
+node_modules
+.makeathing
+exports
+.DS_Store
+dist
+mockups
+*.log
+.env*
