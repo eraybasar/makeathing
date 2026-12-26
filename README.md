@@ -2,7 +2,7 @@
 
 **Design, test and make physical objects with any coding agent.**
 
-![A robot in Makeathing, going through Design, Try it and Make](site/media/stages.gif)
+![A see-through bobblehead in Makeathing, going through Design, Try it and Make](site/media/patch-stages.gif)
 
 [Claude 3D Builds](https://claude.com/blog/claude-3d-builds) showed how good this can be: say what you want, watch it take shape, try it, then make it for real. It lives inside Claude. Makeathing is an open source take on that idea, built to bring it to every other harness, so any agent can do it, whichever platform it runs on.
 
@@ -14,7 +14,7 @@ Your agent writes one small file. Makeathing turns it into exact solids, shows t
 
 | Design | Try it | Make |
 |---|---|---|
-| ![The robot in Design, with sliders for its joints](site/media/pi-design.webp) | ![The robot on a desk at dusk with its lights on](site/media/stage-try.webp) | ![The robot's parts on a print bed](site/media/pi-make.webp) |
+| ![The bobblehead in Design, with its wires showing through](site/media/patch-pi-design.webp) | ![The bobblehead glowing in a playroom at dusk](site/media/patch-pi-try.webp) | ![The bobblehead's ears being glued on](site/media/patch-pi-make.webp) |
 | Exact parts, live sliders, joints you can drag | Real physics, in a real place | Printing, wiring and assembly, step by step |
 
 ### Start with your printer
@@ -29,13 +29,13 @@ Exploded views follow how the parts really come apart. Select one or more parts 
 
 ### Look inside
 
-![A section cut moving through the robot, showing its batteries and wires](site/media/section.gif)
+![A section cut moving through the bobblehead, showing its spring, lights and wires](site/media/patch-section.gif)
 
 Section cuts are solid, and the removed half stays as a ghost. Measure between any two points. Click or circle a spot and say what to change: your agent gets the part, the exact point and a marked picture.
 
 ### Try it before you print it
 
-![The robot waving while the room goes dark and its lights glow](site/media/try.gif)
+![The bobblehead nodding while the room goes dark and it glows from inside](site/media/patch-try.gif)
 
 Play with the object under real physics in a place that suits it: a toy in the playroom, a machine on the workbench, a pen holder on a desk. Press the labels on its parts, or drag anything. Lights light up, joints hold or swing. Stress test a part. Find clashes, thin walls and overhangs.
 

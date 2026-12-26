@@ -92,7 +92,7 @@ footer span{margin-right:auto;max-width:70ch}
   <div class="steps" role="group" aria-label="Stage">
     <button aria-pressed="true" data-clip="design">Design</button><button aria-pressed="false" data-clip="try">Try it</button><button aria-pressed="false" data-clip="make">Make</button>
   </div>
-  <div class="frame"><video id="hero" muted playsinline preload="metadata" width="1200" height="750" poster="media/design.jpg" src="media/design.mp4" aria-label="A toy robot in Makeathing"></video></div>
+  <div class="frame"><video id="hero" muted playsinline preload="metadata" width="1200" height="750" poster="media/patch-design.jpg" src="media/patch-design.mp4" aria-label="A see-through bobblehead in Makeathing"></video></div>
   <p class="say" id="say" aria-live="polite">Exact parts, not a mesh. Change a size or drag a joint and the whole model follows.</p>
 </section>
 
@@ -102,7 +102,7 @@ footer span{margin-right:auto;max-width:70ch}
   <div class="pair">
     <div><div class="frame"><video class="loop" src="media/explode.mp4" poster="media/explode.jpg" width="1200" height="750" muted loop playsinline preload="none" aria-label="The robot coming apart and going back together"></video></div>
       <h3>Take it apart</h3><p>Parts separate the way they really come off. Pick any of them to hide it, or to change its material or colour.</p></div>
-    <div><div class="frame"><video class="loop" src="media/section.mp4" poster="media/section.jpg" width="1200" height="750" muted loop playsinline preload="none" aria-label="A section cut moving through the robot"></video></div>
+    <div><div class="frame"><video class="loop" src="media/patch-section.mp4" poster="media/patch-section.jpg" width="1200" height="750" muted loop playsinline preload="none" aria-label="A section cut moving through the bobblehead"></video></div>
       <h3>Look inside</h3><p>Slide a cut through the model to see batteries, wires and wall thickness. The other half stays as a ghost.</p></div>
     <div><div class="frame"><video class="loop" src="media/build.mp4" poster="media/build.jpg" width="1200" height="750" muted loop playsinline preload="none" aria-label="An arm being glued together on the workbench"></video></div>
       <h3>Follow the build</h3><p>Every step plays as a short film: where the glue goes, which screw, which tool. Pause it, scrub it, or step through.</p></div>
@@ -129,9 +129,9 @@ footer span{margin-right:auto;max-width:70ch}
   <p class="lead">In Pi Roam, designs open right next to the chat. Everywhere else they open in your browser, and the agent works on the same files.</p>
   <figure class="shot"><img src="media/pi-roam.webp" width="1469" height="810" loading="lazy" alt="Pi Roam with a chat asking for a cable clip on the left and the finished clip on the right"><figcaption>One request in Pi Roam: a clip for three USB cables, with one screw.</figcaption></figure>
   <div class="three">
-    <figure><div class="frame"><img src="media/pi-design.webp" width="1032" height="711" loading="lazy" alt="The robot in Design"></div><figcaption>Design in Pi Roam</figcaption></figure>
-    <figure><div class="frame"><img src="media/stage-try.webp" width="1032" height="711" loading="lazy" alt="The robot in Try it, with its lights on"></div><figcaption>Try it, in the browser</figcaption></figure>
-    <figure><div class="frame"><img src="media/pi-make.webp" width="1032" height="711" loading="lazy" alt="The robot's parts on a print bed in Make"></div><figcaption>Make in Pi Roam</figcaption></figure>
+    <figure><div class="frame"><img src="media/patch-pi-design.webp" width="1032" height="711" loading="lazy" alt="The bobblehead in Design"></div><figcaption>Design in Pi Roam</figcaption></figure>
+    <figure><div class="frame"><img src="media/patch-pi-try.webp" width="1032" height="711" loading="lazy" alt="The bobblehead in Try it, glowing in a playroom"></div><figcaption>Try it in Pi Roam</figcaption></figure>
+    <figure><div class="frame"><img src="media/patch-pi-make.webp" width="1032" height="711" loading="lazy" alt="The bobblehead's ears being glued on in Make"></div><figcaption>Make in Pi Roam</figcaption></figure>
   </div>
   <ul class="names" aria-label="Set up for"><li>Claude Code</li><li>Claude Desktop</li><li>Codex</li><li>Cursor</li><li>VS Code</li><li>Gemini CLI</li><li>OpenCode</li><li>Zed</li><li>Pi Roam</li><li>Anything with MCP or a shell</li></ul>
 </section>
@@ -164,11 +164,11 @@ npm install &amp;&amp; npm run build &amp;&amp; npm link</pre>
 <script>
 {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, hero = document.getElementById('hero'), say = document.getElementById('say'), tabs = [...document.querySelectorAll('.steps button')];
-  const words = { design: 'Exact parts, not a mesh. Change a size or drag a joint and the whole model follows.', try: 'Real physics in a real place. Press a label to make it wave, and turn the room down to see its lights.', make: 'Files laid out for your printer, then the printing, wiring and assembly, one step at a time.' };
-  const names = { design: 'A toy robot in Makeathing, turning its head and raising an arm', try: 'The robot on a desk, waving with its lights on', make: 'The robot’s parts being printed layer by layer' };
+  const words = { design: 'Exact parts, not a mesh. Change a size or drag a joint and the whole model follows.', try: 'Real physics in a real place. Press a label to make him nod, and turn the room down to see him glow.', make: 'Files laid out for your printer, then the printing, wiring and assembly, one step at a time.' };
+  const names = { design: 'A see-through bobblehead in Makeathing, raising its arms', try: 'The bobblehead in a playroom at dusk, glowing from inside', make: 'The bobblehead’s parts being printed layer by layer' };
   const play = (v) => v.play().catch(() => { v.controls = true; });
   let seen = false, wait;
-  const show = (tab, go) => { clearTimeout(wait); const id = tab.dataset.clip; for (const t of tabs) t.setAttribute('aria-pressed', t === tab); hero.poster = `media/${id}.jpg`; hero.src = `media/${id}.mp4`; hero.setAttribute('aria-label', names[id]); say.textContent = words[id]; if (go) play(hero); };
+  const show = (tab, go) => { clearTimeout(wait); const id = tab.dataset.clip; for (const t of tabs) t.setAttribute('aria-pressed', t === tab); hero.poster = `media/patch-${id}.jpg`; hero.src = `media/patch-${id}.mp4`; hero.setAttribute('aria-label', names[id]); say.textContent = words[id]; if (go) play(hero); };
   for (const t of tabs) t.onclick = () => show(t, true);
   // Moves on by itself, like the stages do, unless motion is turned down.
   hero.onended = () => { if (still) return; const k = tabs.findIndex((t) => t.getAttribute('aria-pressed') === 'true'); wait = setTimeout(() => show(tabs[(k + 1) % tabs.length], seen), 700); };
