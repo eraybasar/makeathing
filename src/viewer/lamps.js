@@ -17,12 +17,12 @@ export function glowing(m, own) {
 const FULL = 'varying vec2 at; void main(){ at = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 export class Lamps {
   constructor(stage) {
-    this.stage = stage; this.list = []; const o = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); this.seen = o(); this.seen.depthBuffer = true; this.a = o(); this.b = o(); this.wide = o(); this.black = new THREE.MeshBasicMaterial({ color: '#000' });
+    this.stage = stage; this.list = []; this.every = 1; this.turn = 0; this.fresh = false; const o = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); this.seen = o(); this.seen.depthBuffer = true; this.a = o(); this.b = o(); this.wide = o(); this.black = new THREE.MeshBasicMaterial({ color: '#000' });
     this.soft = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { map: { value: null }, d: { value: new THREE.Vector2() } }, vertexShader: FULL, fragmentShader: 'uniform sampler2D map; uniform vec2 d; varying vec2 at; void main(){ vec3 s = vec3(0.); float w = 0.; for (int i = -9; i <= 9; i++) { float k = exp(-float(i * i) / 26.); s += k * min(texture2D(map, at + d * float(i)).rgb, vec3(12.)); w += k; } gl_FragColor = vec4(s / w, 1.); }' });
     this.lay = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor, uniforms: { near: { value: this.a.texture }, wide: { value: this.wide.texture } }, vertexShader: FULL, fragmentShader: 'uniform sampler2D near, wide; varying vec2 at; void main(){ vec3 c = texture2D(near, at).rgb * .42 + texture2D(wide, at).rgb * .75; gl_FragColor = vec4(1. - exp(-c * 1.15), 0.); }' });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.soft); this.quad.frustumCulled = false; this.flat = new THREE.Scene(); this.flat.add(this.quad); this.camera = new THREE.Camera();
   }
-  size(w, h) { for (const [t, k] of [[this.seen, 2], [this.a, 4], [this.b, 4], [this.wide, 8]]) t.setSize(Math.max(2, Math.round(w / k)), Math.max(2, Math.round(h / k))); }
+  size(w, h) { this.fresh = false; for (const [t, k] of [[this.seen, 2], [this.a, 4], [this.b, 4], [this.wide, 8]]) t.setSize(Math.max(2, Math.round(w / k)), Math.max(2, Math.round(h / k))); }
   /** One light for each lamp in the design. They stay, dark, so nothing recompiles when a switch is pressed. */
   open(design) {
     if (this.of === design) return; this.of = design; const st = this.stage, want = design.instances.filter((i) => design.parts.find((p) => p.id === i.part).lamp).slice(0, MOST), was = this.list; this.list = want.map((i) => {
@@ -41,11 +41,14 @@ export class Lamps {
   }
   /** The haze round bright things: draw only what glows, blur it, lay it over the picture. */
   bloom(r, camera) {
-    if (!this.on) return; const st = this.stage, glows = (i) => i.part.lamp || i.part.translucent, keep = st.items.map((i) => [i.o.visible, i.lines.visible, i.cap.visible, i.inner.visible, i.outer.visible]), others = [st.land, st.frame, st.faint, ...st.aside], was = others.map((g) => g.visible), fresh = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false; for (const g of others) g.visible = false;
+    if (!this.on) { this.fresh = false; return; } if (!this.fresh || ++this.turn % this.every === 0) this.glow(r, camera); const again = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false;
+    this.quad.material = this.lay; r.setRenderTarget(null); r.setClearColor(0, 0); r.render(this.flat, this.camera); r.shadowMap.needsUpdate = again;
+  }
+  glow(r, camera) {
+    this.fresh = true; const st = this.stage, glows = (i) => i.part.lamp || i.part.translucent, keep = st.items.map((i) => [i.o.visible, i.lines.visible, i.cap.visible, i.inner.visible, i.outer.visible]), others = [st.land, st.frame, st.faint, ...st.aside], was = others.map((g) => g.visible), fresh = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false; for (const g of others) g.visible = false;
     for (const i of st.items) i.lines.visible = i.cap.visible = i.inner.visible = i.outer.visible = false; const show = (on) => st.items.forEach((i, n) => { i.o.visible = keep[n][0] && on(i); });
     r.setRenderTarget(this.seen); r.setClearColor(0, 1); r.clear(); show((i) => !glows(i)); st.scene.overrideMaterial = this.black; r.render(st.scene, camera); st.scene.overrideMaterial = null; const ex = st.extra.map((e) => e.mesh.visible); for (const e of st.extra) e.mesh.visible = false; show(glows); U.lampOnly.value = 1; r.render(st.scene, camera); U.lampOnly.value = 0; st.extra.forEach((e, n) => { e.mesh.visible = ex[n]; });
     st.items.forEach((i, n) => { [i.o.visible, i.lines.visible, i.cap.visible, i.inner.visible, i.outer.visible] = keep[n]; }); others.forEach((g, n) => { g.visible = was[n]; });
-    const pass = (from, to, x, y) => { this.quad.material = this.soft; this.soft.uniforms.map.value = from.texture; this.soft.uniforms.d.value.set(x, y); r.setRenderTarget(to); r.clear(); r.render(this.flat, this.camera); }, w = 1 / this.a.width, h = 1 / this.a.height; pass(this.seen, this.b, w, 0); pass(this.b, this.a, 0, h); pass(this.a, this.b, w * 3.2, 0); pass(this.b, this.wide, 0, h * 3.2);
-    this.quad.material = this.lay; r.setRenderTarget(null); r.setClearColor(0, 0); r.render(this.flat, this.camera); r.shadowMap.needsUpdate = fresh;
+    const pass = (from, to, x, y) => { this.quad.material = this.soft; this.soft.uniforms.map.value = from.texture; this.soft.uniforms.d.value.set(x, y); r.setRenderTarget(to); r.clear(); r.render(this.flat, this.camera); }, w = 1 / this.a.width, h = 1 / this.a.height; pass(this.seen, this.b, w, 0); pass(this.b, this.a, 0, h); pass(this.a, this.b, w * 3.2, 0); pass(this.b, this.wide, 0, h * 3.2); r.shadowMap.needsUpdate = fresh;
   }
 }

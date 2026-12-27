@@ -300,6 +300,7 @@ function tools() {
 const pen = () => { const r = devicePixelRatio, { clientWidth: w, clientHeight: v } = host; if (ink.width !== Math.round(w * r) || ink.height !== Math.round(v * r)) { ink.width = Math.round(w * r); ink.height = Math.round(v * r); } const g = ink.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.strokeStyle = g.fillStyle = '#2f7be6'; g.lineWidth = 3; g.lineCap = g.lineJoin = 'round'; return g; };
 const wipe = () => { const g = pen(); g.clearRect(0, 0, host.clientWidth, host.clientHeight); return g; };
 const dotAt = (g, [x, y], r = 6) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#2f7be6'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.strokeStyle = '#2f7be6'; g.lineWidth = 3; };
+stage.onlight = (step) => app.classList.toggle('light', step.plain);
 stage.onframe = () => {
   compass.turn(stage.camera); jointKnobs(); jotted(); depth?.();
   if (S.tab === 'make' && laid && S.view === 'parts') laid.groups.forEach((g, n) => flag(`make${n}`, g.tag, g.label, 'mat')); else if (S.tab === 'make' && F.frame) (F.frame.tags ?? []).forEach((t, n) => flag(`make${n}`, t.p, t.text, t.done ? 'done' : 'live')); { const t = S.tab === 'make' && S.view !== 'parts' && F.frame?.tool; if (t?.who && t.turn > 0 && t.e < 1 && !F.frame.tags?.length) flag('maketool', t.spot, D().parts.find((p) => p.id === D().instances.find((i) => i.id === t.who)?.part)?.label ?? '', 'live', 'Turn clockwise'); } sweepFlags('make');
@@ -427,7 +428,7 @@ function grab(e) {
   const p = stage.pick(e.clientX, e.clientY); if (!p) return; const body = p.item ? Object.values(sim.bodies).find((b) => b.members.some((i) => i.id === p.item.id)) : sim.bodies[p.extra.id]; if (!body || body.kind === 'fixed') return; if (!playing && poised) startScene();
   e.stopImmediatePropagation(); stage.controls.enabled = false; canvas.setPointerCapture(e.pointerId); host.classList.add('pulling'); S.pulled = true; const hint = pins.find((q) => q.low); if (hint) { tips.remove(hint); pins = pins.filter((q) => q !== hint); }
   const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(stage.camera.getWorldDirection(new THREE.Vector3()), new THREE.Vector3(...p.world)), hand = sim.hold(body.id, p.world);
-  held = { line: hand.line, move: (ev) => { const hit = stage.ray(ev.clientX, ev.clientY).ray.intersectPlane(plane, new THREE.Vector3()); if (hit) hand.move(hit.toArray()); }, release: () => { if (sim) hand.release(); held = null; stage.controls.enabled = true; host.classList.remove('pulling'); stage.draw(); } };
+  held = { line: hand.line, move: (ev) => { const hit = stage.ray(ev.clientX, ev.clientY).ray.intersectPlane(plane, new THREE.Vector3()); if (hit) hand.move(hit.toArray()); stage.draw(); }, release: () => { if (sim) hand.release(); held = null; stage.draw(); stage.controls.enabled = true; host.classList.remove('pulling'); stage.draw(); } };
 }
 const verdict = (r) => h('span', { class: r.verdict === 'fail' ? 'fail' : r.verdict === 'unsure' ? 'unsure' : 'pass' }, { fail: 'Fails', unsure: 'Unsure' }[r.verdict] ?? 'Estimated pass');
 function testPanel(fresh) {

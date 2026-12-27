@@ -11,6 +11,7 @@ import { Contact, grid, boards } from './land.js';
 import { scenery } from './places.js';
 import { Dust } from './dust.js';
 import { Lens } from './lens.js';
+import { Pace, STEPS } from './pace.js';
 import { Glide } from './glide.js';
 import { Lamps, glowing } from './lamps.js';
 import { prop } from './props.js';
@@ -37,9 +38,12 @@ export class Stage {
     this.land = new THREE.Group(); this.scene.add(this.land); this.dust = new Dust(this.land); this.sheetsOut = []; this.contact = new Contact(r); this.lens = new Lens(r); this.lamps = new Lamps(this); this.glim = new Glide(1, 0.3); this.rule = grid(this.contact); this.rule.mesh.changed = () => this.draw(); this.land.add(this.rule.mesh, this.rule.shade); this.ruled = new Glide(0, 0.24); this.there = new Glide(0, 0.34); this.inked = 1;
     this.deposit = new Layers(r.capabilities.getMaxAnisotropy()); this.scene.add(this.deposit.group); this.aside.push(this.deposit.group); this.hatch = hatch(); this.sheet = new THREE.PlaneGeometry(1, 1); this.outline = outline();
     new ResizeObserver(() => this.resize()).observe(host); this.resize();
-    const loop = (now) => { requestAnimationFrame(loop); this.tick(now); }; requestAnimationFrame(loop);
+    this.light = STEPS[0]; this.turn = 0; this.pace = new Pace((step) => this.lighten(step));
+    const loop = (now) => { requestAnimationFrame(loop); this.tick(now); this.pace.see(now, this.there.to > 0); }; requestAnimationFrame(loop);
   }
-  draw() { this.dirty = true; } 
+  draw() { this.dirty = true; }
+  /** Give up a little of the picture, or take it back. */
+  lighten(step) { this.light = step; this.lamps.every = step.haze; const full = Math.min(devicePixelRatio, 2); this.renderer.setPixelRatio(step.sharp === 1 ? full : Math.max(Math.min(full, 0.8), full * step.sharp)); this.resize(); this.onlight?.(step); }
   /** What a plain drag does: slide the camera, or turn it. */
   panning(on) { const c = this.controls; c.mouseButtons.LEFT = on ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE; c.touches.ONE = on ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE; }
   /** In a room, keep what the camera looks at above the ground and within reach of the work. */
@@ -49,7 +53,7 @@ export class Stage {
   drift(on) { this.controls.autoRotate = on && !still.matches; this.controls.autoRotateSpeed = 0.9; this.draw(); }
   resize() {
     const { clientWidth: w, clientHeight: h } = this.host; if (!w || !h) return;
-    this.renderer.setSize(w, h, false); this.camera.aspect = w / h; const s = this.renderer.getDrawingBufferSize(new THREE.Vector2()); this.outline.target.setSize(s.x, s.y); this.lens.size(s.x, s.y); this.lamps.size(s.x, s.y); this.outline.uniforms.px.value.set(1 / s.x, 1 / s.y).multiplyScalar(Math.min(devicePixelRatio, 2));
+    this.renderer.setSize(w, h, false); this.camera.aspect = w / h; const s = this.renderer.getDrawingBufferSize(new THREE.Vector2()); this.outline.target.setSize(s.x, s.y); this.lens.size(s.x, s.y); this.lamps.size(s.x, s.y); this.outline.uniforms.px.value.set(1 / s.x, 1 / s.y).multiplyScalar(this.renderer.getPixelRatio());
     this.offset(); this.tick(performance.now(), true);
   }
   offset() { const { clientWidth: w, clientHeight: h } = this.host, i = this.inset; this.camera.setViewOffset(w, h, (i.right.v - i.left.v) / 2, (i.bottom.v - i.top.v) / 2, w, h); }
@@ -63,7 +67,7 @@ export class Stage {
     if (this.flight) { this.fly(now); moved = true; } else { this.controls.update(dt); this.within(); }
     this.ontick?.(now, dt); for (const l of this.layers) if (l.tick(now, dt)) moved = true;
     if (this.dust.list.length) { this.dust.tick(dt, this.renderer.domElement.height); moved = true; } if (this.apart.step(dt)) shade = true;
-    if (this.live || shade || this.items.some((i) => i.from)) { this.arrange(now); shade = true; }
+    if (this.live || shade || this.items.some((i) => i.from)) { if (this.arrange(now)) shade = true; } // in Try it this runs all the time, and mostly nothing has moved
     for (const i of [...this.items]) {
       if (i.alpha.step(dt)) { shade = true; this.fade(i); if (i.gone && !i.alpha.moving) this.drop(i); }
       if (i.tint) { i.mix = Math.min(1, i.mix + dt / 0.28); i.mesh.material.color.lerpColors(i.tint[0], i.tint[1], ease(i.mix)); i.cap.material.color.copy(i.mesh.material.color).multiplyScalar(0.8); if (i.mix === 1) i.tint = null; moved = true; }
@@ -73,7 +77,7 @@ export class Stage {
     if (this.loom?.update()) shade = true; if (this.slice(dt)) shade = true;
     if (this.ruled.step(dt)) moved = true; this.rule.mesh.show(this.ruled.v * (1 - this.there.v)); if (this.lamps.tick(dt)) moved = true; const dimmed = this.glim.step(dt); if (this.there.step(dt) || dimmed) { this.mood(); moved = shade = true; }
     if (!(moved || shade || this.dirty || force)) return;
-    this.dirty = false; if (shade || force || this.reshade) { this.renderer.shadowMap.needsUpdate = true; this.reshade = false; }
+    this.dirty = false; if (shade || force || this.reshade) { const due = force || ++this.turn % this.light.shadows === 0; if (due) this.renderer.shadowMap.needsUpdate = true; this.reshade = this.dirty = !due; }
     this.render(); this.onframe?.(now);
   }
   render() {
@@ -129,17 +133,19 @@ export class Stage {
   from(i, ms, wait = 0, lift = 0) { if (still.matches || !this.design) { i.from = null; return; } const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); new THREE.Matrix4().fromArray(i.matrix).decompose(p, q, s); i.from = { p, q, s, t0: performance.now() + wait, ms, lift }; }
   get settling() { return this.items.some((i) => i.from); }
   posed() { return pose(this.design, this.values); }
+  /** Put every part where it belongs now. Answers whether anything moved enough to see since it was last drawn. */
   arrange(now) {
-    if (!this.design) return; const at = this.posed(); let off = null;
+    if (!this.design) return false; let changed = false; const see = (o, key, list) => { const was = o[key]; if (was && list.every((v, k) => Math.abs(v - was[k]) < (Math.abs(v) > 1.001 || Math.abs(was[k]) > 1.001 ? 4e-3 : 1e-4))) return; o[key] = [...list]; changed = true; }; const at = this.posed(); let off = null;
     if (this.apart.v > 1e-4 || this.apart.to > 0) { this.plan ??= explosion(instancesOf(this.design, at)); off = apart(this.plan, this.apart.v); }
     for (const i of this.items) {
       let want = i.gone ? i.matrix : this.where?.(i, at) ?? at[i.id] ?? i.rest; if (off?.[i.id] && !i.gone) want = compose(translation(off[i.id]), want);
       if (i.from) {
         const t = Math.max(0, Math.min(1, (now - i.from.t0) / i.from.ms)); if (t >= 1) i.from = null; else { const e = ease(t), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); new THREE.Matrix4().fromArray(want).decompose(p, q, s); const a = i.from.p.clone().lerp(p, e); a.z += Math.sin(Math.PI * e) * i.from.lift * Math.min(1, i.from.p.distanceTo(p) / (this.reachOf || 1)); want = new THREE.Matrix4().compose(a, i.from.q.clone().slerp(q, e), i.from.s.clone().lerp(s, e)).toArray(); }
       }
-      i.matrix = want; i.o.matrix.fromArray(want); i.o.matrixWorldNeedsUpdate = true;
+      see(i, 'shown', want); i.matrix = want; i.o.matrix.fromArray(want); i.o.matrixWorldNeedsUpdate = true;
     }
-    this.reshade = true;
+    for (const e of this.extra) see(e, 'shown', [...e.mesh.position.toArray(), e.mesh.quaternion.x, e.mesh.quaternion.y, e.mesh.quaternion.z, e.mesh.quaternion.w]);
+    if (changed) this.reshade = this.dirty = true; return changed;
   }
   joint(id, v) { this.values[id] = v; this.arrange(performance.now()); this.draw(); }
   explode(to, quick) { this.apart.time = quick ? 0.07 : 0.34; this.apart.to = to; this.draw(); }
