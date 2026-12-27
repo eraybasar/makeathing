@@ -40,7 +40,7 @@ function fit(now) {
   app.classList.toggle('shut', !S.panel); toggle.setAttribute('aria-expanded', S.panel); const phone = small.matches;
   stage.margins(phone ? { left: 0, right: 0, top: 62, bottom: S.panel ? Math.round(innerHeight * 0.4) + 66 : 120 } : { left: 0, right: S.panel ? 348 : 0, top: 70, bottom: 80 }, now);
 }
-small.addEventListener('change', () => fit()); addEventListener('resize', () => fit());
+const resized = () => { const room = stage.room; fit(true); stage.room = room; stage.reframe(); }; small.addEventListener('change', resized); addEventListener('resize', resized);
 const filled = (e) => { const { min, max, value } = e; e.style.setProperty('--n', (value - (min || 0)) / ((max || 100) - (min || 0) || 1)); return e; };
 document.addEventListener('input', (e) => { if (e.target.type === 'range') filled(e.target); });
 /** A choice between a few. The highlight glides to the one under the pointer, and home again when it leaves. */

@@ -25,6 +25,21 @@ export function hulls(RAPIER, part) {
   world.free(); return out.map((v) => Float32Array.from(v, (x) => x / U));
 }
 
+/**
+ * Where a piece should stand: points spread round its underside, for a flat side with more corners than the solver looks at.
+ * It keeps four corners of each piece that touches. On a round base those are often three next to each other and one across,
+ * the weight falls outside them, the next step picks four more, and a standing object walks away.
+ * `P` holds corners as x, y, z in mm. Nothing for a wheel, which stands on a narrow strip and must still roll.
+ */
+export function stands(P) {
+  let low = Infinity; const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity], span = (pts, k) => Math.max(...pts.map((p) => p[k])) - Math.min(...pts.map((p) => p[k]));
+  for (let v = 0; v < P.length; v += 3) { low = Math.min(low, P[v + 2]); for (const k of [0, 1]) { lo[k] = Math.min(lo[k], P[v + k]); hi[k] = Math.max(hi[k], P[v + k]); } }
+  const under = []; for (let v = 0; v < P.length; v += 3) if (P[v + 2] < low + 0.05) under.push([P[v], P[v + 1]]);
+  if (under.length < 5 || [0, 1].some((k) => span(under, k) < (hi[k] - lo[k]) * 0.3)) return [];
+  const round = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => { const a = (n * Math.PI) / 4, x = Math.cos(a), y = Math.sin(a); return under.reduce((b, p) => (p[0] * x + p[1] * y > b[0] * x + b[1] * y ? p : b)); });
+  const own = [...new Set(round)]; return own.length < 5 ? [] : own.map((p) => [...p, low]);
+}
+
 /** Where joints stand when a scene opens. A spring has already sunk under what it carries, so nothing drops at the start. */
 export function starting(design, scene = SCENE) {
   const start = { ...scene.start }, up = [0, 0, 1], parts = Object.fromEntries(design.parts.map((p) => [p.id, p])), joints = Object.fromEntries(design.joints.map((j) => [j.id, j]));
@@ -67,6 +82,9 @@ export function createSim(RAPIER, design, scene = SCENE, { wait = false } = {}) 
         c.setMass(((p.mass / 1000) * c.volume()) / all); c.setFriction(p.material === 'Rubber' || p.material === 'TPU' ? 1 : friction); c.setRestitution(0.1);
         // Jointed pieces of one object pass through each other: clearances are the clash check's job.
         c.setCollisionGroups(loose ? tag(4, 0xffff) : tag(2, OBJECT & ~2)); c.instance = i.id;
+        // Tiny balls a hair below the flat side carry it: each is a contact of its own, so all of them count, at every step.
+        const P = c.shape.vertices.map((v) => v / U), feet = stands(P), mid = [0, 1].map((k) => feet.reduce((t, f) => t + f[k], 0) / feet.length);
+        for (const f of feet) { const d = Math.hypot(f[0] - mid[0], f[1] - mid[1]) || 1, r = Math.min(0.5, d / 4), at = [0, 1].map((k) => f[k] - ((f[k] - mid[k]) / d) * r); world.createCollider(RAPIER.ColliderDesc.ball(r * U).setTranslation(...mul([...at, f[2] + r - 0.05], U)).setDensity(0).setFriction(c.friction()).setRestitution(0.1).setCollisionGroups(c.collisionGroups()), body).instance = i.id; }
       }
     }
     bodies[id] = { id, body, members, kind: fixed ? 'fixed' : loose ? 'loose' : 'part' };
@@ -88,6 +106,9 @@ export function createSim(RAPIER, design, scene = SCENE, { wait = false } = {}) 
     const moved = links.filter((k) => { for (let q = k; q; q = links.find((n) => n.child === q.parent)) if (q === l) return true; return false; }).map((k) => k.child);
     const axis = unit(l.axis); let reach = 0, mass = 0;
     for (const b of moved) { b.body.recomputeMassPropertiesFromColliders(); mass += b.body.mass(); for (const i of b.members) { const P = parts[i.part].mesh.positions; for (let v = 0; v < P.length; v += 3) { const w = sub(apply(at[i.id], [P[v], P[v + 1], P[v + 2]]), l.at); reach = Math.max(reach, Math.hypot(...sub(w, mul(axis, dot(w, axis))))); } } }
+    // A small link that carries much more than itself, such as the ball under a bobbing head, is too easy to turn for the solver: the
+    // load flips it past its stops. It gets a tenth of what it carries as resistance to turning, and no weight.
+    const load = (mass * (reach * U) ** 2) / 3, own = l.child.body; if (moved.length > 1 && Math.min(...arr(own.principalInertia())) < load / 10) { own.setAdditionalMassProperties(1e-7, own.localCom(), v3([load / 10, load / 10, load / 10]), { x: 0, y: 0, z: 0, w: 1 }, true); own.recomputeMassPropertiesFromColliders(); }
     // N per mm and N·mm per degree, in the units used here.
     if (l.spring) { const k = l.type === 'hinge' ? l.spring.rate / 10 / l.scale : l.spring.rate * 10 / U, heavy = l.type === 'hinge' ? mass * (reach * U) ** 2 / 3 : mass; l.coil = { k, c: 2 * l.spring.damping * Math.sqrt(k * heavy) }; }
     l.most = ((l.friction ?? 1) / 20) * mass * G * (l.type === 'hinge' ? reach * U : 1);

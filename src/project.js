@@ -103,7 +103,8 @@ export class Project {
   async check(printer) {
     const d = await run(this.dir, { op: 'check', values: this.values, looks: this.looks, setup: this.setup }), print = {}; printer ??= this.bed(d);
     for (const p of d.parts) if (p.make === 'print') print[p.id] = printReport(p, printer);
-    let stuck = []; try { stuck = film(d, beds(d, this.bed(d)), this.plan(d).steps).stuck; } catch (e) { d.warnings.push(e.message); }
+    let stuck = [], idle = []; try { ({ stuck, idle } = film(d, beds(d, this.bed(d)), this.plan(d).steps)); } catch (e) { d.warnings.push(e.message); }
+    for (const title of idle) d.warnings.push(`Step "${title}" adds only parts that are already in place, so nothing moves in it. Leave them out of its "show", or drop the step.`);
     for (const q of stuck) d.warnings.push(`Step "${q.step}": something is in the way of the ${TOOLS[q.tool].word.toLowerCase()} on "${q.part}". Put it in earlier, or leave a hole to reach it.`);
     return { ...d, print, printer };
   }

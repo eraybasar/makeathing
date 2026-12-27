@@ -52,9 +52,20 @@ export const Asked = obj({
 	path: str({ max: 2_000 }),
 	body: opt(str()),
 	packed: opt(bool()),
+	/** `body` is one part of a larger one, sent under an id of the asker's. */
+	part: opt(obj({ id: str({ min: 8, max: 64 }), n: int(), of: int({ min: 1, max: 100 }) })),
+	/** Asks for part `n` of an answer that was too large for one message. */
+	rest: opt(obj({ id: str({ min: 8, max: 64 }), n: int() })),
 });
 export type Asked = Static<typeof Asked>;
-export const Answered = obj({ status: int(), body: str(), packed: bool(), named: opt(str()) });
+export const Answered = obj({
+	status: int(),
+	body: str(),
+	packed: bool(),
+	named: opt(str()),
+	/** `body` is the first of `of` parts; the others are asked for with `rest`. */
+	held: opt(obj({ id: str(), of: int() })),
+});
 export type Answered = Static<typeof Answered>;
 
 /**

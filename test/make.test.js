@@ -106,3 +106,7 @@ test('a screw no driver can reach is reported', () => {
   const roofed = (z) => film({ title: 't', joints: [], parts: [part('roof', [60, 40, 4]), pin('bolt')], instances: [{ id: 'roof', part: 'roof', matrix: translation([0, 0, z]) }, { id: 'bolt', part: 'bolt', matrix: IDENTITY }] }, { printer: { size: [256, 256, 256] }, plates: [] }, [{ title: 'Fix it', join: 'screw', show: ['roof'], add: ['bolt'] }]).stuck;
   assert.deepEqual(roofed(30).map((q) => q.part), ['bolt']); assert.equal(roofed(-10).length, 0);
 });
+test('a piece put together earlier and laid aside comes back in, and a step that moves nothing is named', () => {
+  const steps = [{ title: 'Feet', add: ['foot'], show: ['lid'], join: 'glue' }, { title: 'On the base', add: ['lid', 'foot'], show: ['base'], from: '+z' }, { title: 'Again?', add: ['lid'], show: ['base', 'lid', 'foot'] }], d = made(steps), f = film(d, beds(d)), on = f.scenes.find((s) => s.title === 'On the base');
+  const to = apply(on.state(on.length).at.lid, [0, 0, 0]); let far = 0; for (let s = 0; s < on.length; s += 0.05) far = Math.max(far, Math.hypot(...apply(on.state(s).at.lid, [0, 0, 0]).map((v, k) => v - to[k]))); assert.ok(far > 10, `the lid travels, not ${far} mm`); assert.ok(on.adds.includes('lid')); assert.deepEqual(f.idle, ['Again?']);
+});

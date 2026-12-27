@@ -8,7 +8,7 @@ import { Project } from '../src/project.js';
 import { share } from '../src/server.js';
 import { decode } from '../src/codec.js';
 import { explosion, apart, instancesOf } from '../src/explode.js';
-import { createSim, hulls } from '../src/sim.js';
+import { createSim, hulls, stands } from '../src/sim.js';
 import { motions, apply, pose } from '../src/math.js';
 
 const make = (source) => new Project(realpathSync(mkdtempSync(path.join(os.tmpdir(), 'makeathing-')))).create(source);
@@ -144,4 +144,16 @@ test('a design is tried out in a place that suits it', async () => {
   const made = (more) => { const dir = mkdtempSync(path.join(os.tmpdir(), 'makeathing-place-')); writeFileSync(path.join(dir, 'design.mjs'), `export default (p, k) => ({ title: 'T', ${more} parts: { a: { shape: k.box(9, 9, 9) } } });`); return run(dir, { op: 'build' }); };
   const d = await made("setting: 'kitchen', desk: { things: ['yarn', ['car', '#112233'], ['ball', 'red'], 'keys'] },"); assert.equal(d.setting, 'kitchen'); assert.deepEqual(d.desk.things, [['yarn'], ['car', '#112233'], ['ball']]);
   await assert.rejects(made("setting: 'moon',"), /setting is one of/); await assert.rejects(made("scenes: { a: { setting: 'moon' } },"), /setting is one of/); await assert.rejects(made("desk: { things: ['anvil'] },"), /no "anvil"/);
+});
+
+test('a one-piece round base with a springy head stands still, and a wheel still rolls', async () => {
+  const R = (await import('@dimforge/rapier3d-compat')).default; await R.init();
+  // A base sculpted rather than drawn: round, in one piece, with more corners underneath than the solver looks at.
+  const ring = (n, r, z, wave = 0) => Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI + 0.13 * Math.sin(i * 7), q = r + wave * Math.sin(i * 12.9898); return [q * Math.cos(a), q * Math.sin(a), z]; }).flat();
+  const flat = stands(ring(97, 42, 0, 0.4).concat(ring(40, 42.5, 0.4), ring(40, 40, 6))); assert.ok(flat.length >= 6);
+  for (let a = 0; a < 6.28; a += 0.1) assert.ok(Math.max(...flat.map((p) => p[0] * Math.cos(a) + p[1] * Math.sin(a))) > 35, `nothing holds it up towards ${a.toFixed(1)}`);
+  const wheel = []; for (const y of [-6, 6]) for (let i = 0; i < 120; i++) wheel.push(30 * Math.cos((i / 120) * 2 * Math.PI), y, 30 * Math.sin((i / 120) * 2 * Math.PI)); assert.deepEqual(stands(wheel), []);
+  assert.deepEqual(stands([0, 0, 0, 9, 0, 0, 9, 9, 0, 0, 9, 0, 0, 0, 5, 9, 9, 5]), [], 'four corners are all looked at anyway');
+  const d = await make(`export default (p, k) => ({ parts: { base: { shape: k.cylinder(42, 6) }, neck: { shape: k.cylinder(12, 60), at: [0, 0, 6] }, ball: { shape: k.sphere(4), at: [0, 0, 70] }, head: { shape: k.sphere(28), at: [3, 0, 95] } }, joints: { nod: { type: 'hinge', moves: 'ball', at: [0, 0, 70], axis: [1, 0, 0], range: [-7, 7], spring: { rate: 1.03, damping: 0.03 } }, sway: { type: 'hinge', on: 'nod', moves: 'head', at: [0, 0, 70], axis: [0, 1, 0], range: [-7, 7], spring: { rate: 1.03, damping: 0.03 } } } });`).build().catch((e) => e); assert.ok(d.parts, d.message);
+  for (const drop of [0.1, 0.3, 0.7, 1.5]) { const s = createSim(R, d, { drop }); for (let i = 0; i < 900; i++) s.step(); const q = s.report().base, { nod } = s.joints(); s.free(); assert.ok(Math.abs(nod) < 7.5, `the head turned ${nod.toFixed(0)} degrees, past its stop`); assert.ok(q.moved < 1, `dropped ${drop} mm it went ${q.moved.toFixed(1)} mm`); }
 });

@@ -1,16 +1,19 @@
 // The small decisions: which hosts reach the viewer, which messages are a pinned comment, where Makeathing is found.
 import assert from "node:assert/strict";
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { partsOf, wordsOf } from "../src/comments.ts";
-import type { DesignId } from "../src/contract.ts";
+import type { Asked, DesignId } from "../src/contract.ts";
 import { locate } from "../src/locate.ts";
 import { toldIn } from "../src/news.ts";
-import { saidBy } from "../src/own.ts";
-import { known } from "../src/relay.ts";
+import { saidBy, whole } from "../src/own.ts";
+import { cut } from "../src/parts.ts";
+import { known, passed } from "../src/relay.ts";
 
 it("takes from a frame what a viewer says and nothing else", () => {
 	assert.deepEqual(saidBy({ makeathing: "comment", id: "5cad76d7" }), { kind: "comment", id: "5cad76d7" });
@@ -83,4 +86,34 @@ it("finds Makeathing where it is named, beside the plugin, or on the PATH", () =
 	} finally {
 		rmSync(folder, { recursive: true, force: true });
 	}
+});
+
+it("carries requests and answers too large for one message, in parts", async () => {
+	const got: string[] = [];
+	const server = createServer(async (request, response) => {
+		let body = "";
+		for await (const piece of request) body += piece;
+		got.push(body);
+		response.end(`${'\u{1f43b}é"'.repeat(500)}${body}`);
+	});
+	await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+	const viewer = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+	try {
+		let most = 0;
+		const ask = async (one: Asked) => {
+			const answer = await passed(viewer, one, undefined, 100);
+			most = Math.max(most, one.body?.length ?? 0, answer.body.length);
+			return answer;
+		};
+		const body = "0123456789".repeat(95);
+		const answer = await whole({ method: "POST", path: "/api/x", body }, ask, 100);
+		assert.deepEqual(got, [body], "asked once, with all of it");
+		assert.equal(answer.body, `${'\u{1f43b}é"'.repeat(500)}${body}`);
+		assert.ok(most <= 100, `a message of ${most}`);
+		assert.equal((await whole({ method: "GET", path: "/api/x" }, ask, 1e6)).status, 200);
+		await assert.rejects(ask({ method: "GET", path: "/api/x", rest: { id: "nothing-here", n: 1 } }), /ask again/);
+	} finally {
+		server.close();
+	}
+	assert.ok(cut("\u{1f43b}".repeat(9), 5).every((part) => part.isWellFormed()));
 });

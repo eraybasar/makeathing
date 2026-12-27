@@ -29,7 +29,7 @@ export class Stage {
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(30, 1, 1, 20000); this.camera.up.set(0, 0, 1); this.camera.position.set(200, -300, 170);
     const pm = new THREE.PMREMGenerator(r); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.55; this.scene.environmentRotation.set(Math.PI / 2, 0, 0); this.studio = this.scene.environment; this.pm = pm;
     this.sun = new THREE.DirectionalLight('#fff4e6', 2.5); this.sun.castShadow = true; { const n = matchMedia('(pointer: coarse)').matches ? 2048 : 4096; this.sun.shadow.mapSize.set(n, n); } this.sun.shadow.radius = 5; const fill = (this.fill = new THREE.DirectionalLight('#dbe9ff', 0.5)); fill.position.set(-2, -1, 1); this.scene.add(this.sun, this.sun.target, fill);
-    this.controls = new OrbitControls(this.camera, r.domElement); Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.12, zoomToCursor: true, rotateSpeed: 0.85 }); this.controls.addEventListener('change', () => this.draw()); this.controls.addEventListener('start', () => { this.flight = null; this.drift(false); this.ontouch?.(); });
+    this.controls = new OrbitControls(this.camera, r.domElement); Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.12, zoomToCursor: true, rotateSpeed: 0.85 }); this.controls.addEventListener('change', () => this.draw()); this.controls.addEventListener('start', () => { this.flight = this.framed = null; this.drift(false); this.ontouch?.(); });
     this.plane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e9); // always present, usually far away, so nothing recompiles when a cut starts
     this.model = new THREE.Group(); this.scene.add(this.model); this.frame = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([V([-0.5, -0.5, 0]), V([0.5, -0.5, 0]), V([0.5, 0.5, 0]), V([-0.5, 0.5, 0])]), new THREE.LineBasicMaterial({ color: '#2f7be6', transparent: true, opacity: 0.9 })); this.frame.visible = false; this.scene.add(this.frame);
     // The half a cut takes away stays as a grey ghost. It is painted before everything else, so it never veils the cut face.
@@ -52,13 +52,21 @@ export class Stage {
   /** Circle slowly round the work, until someone takes hold of it. */
   drift(on) { this.controls.autoRotate = on && !still.matches; this.controls.autoRotateSpeed = 0.9; this.draw(); }
   resize() {
-    const { clientWidth: w, clientHeight: h } = this.host; if (!w || !h) return;
+    const { clientWidth: w, clientHeight: h } = this.host; if (!w || !h) return; const size = `${w} ${h}`, other = this.sized !== size;
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h; const s = this.renderer.getDrawingBufferSize(new THREE.Vector2()); this.outline.target.setSize(s.x, s.y); this.lens.size(s.x, s.y); this.lamps.size(s.x, s.y); this.outline.uniforms.px.value.set(1 / s.x, 1 / s.y).multiplyScalar(this.renderer.getPixelRatio());
-    this.offset(); this.tick(performance.now(), true);
+    this.offset(); this.sized = size; if (other) this.reframe();
+    this.tick(performance.now(), true);
   }
+  /** Another size, or panels in other places, show more or less of the work: frame it again, or, where someone placed the camera, step back by as much. */
+  reframe() {
+    if (!this.host.clientWidth || !this.host.clientHeight) return; const room = Math.min(...this.slopes()), was = this.room; this.room = room;
+    if (this.framed) { const { direction, box, tight, ms, t0, seen } = this.framed; this.look(this.flight || !seen ? direction : null, { box, tight, ms: Math.max(0, t0 + ms - performance.now()) }); } else if (was) { this.camera.position.sub(this.controls.target).multiplyScalar(was / room).add(this.controls.target); this.draw(); }
+  }
+  /** How much of the view, as a slope from the camera, is free of panels: up and across. */
+  slopes() { const { clientWidth: w, clientHeight: h } = this.host, i = this.inset, v = Math.tan((this.camera.fov * Math.PI) / 360); return [(v * Math.max(120, h - i.top.to - i.bottom.to)) / h, (v * Math.max(120, w - i.left.to - i.right.to)) / h]; }
   offset() { const { clientWidth: w, clientHeight: h } = this.host, i = this.inset; this.camera.setViewOffset(w, h, (i.right.v - i.left.v) / 2, (i.bottom.v - i.top.v) / 2, w, h); }
   /** Space taken by panels, so the work stays centred in what is left. */
-  margins(m, now) { for (const [k, v] of Object.entries(m)) { if (now) this.inset[k].jump(v); else this.inset[k].to = v; } if (now) this.offset(); this.draw(); }
+  margins(m, now) { for (const [k, v] of Object.entries(m)) { if (now) this.inset[k].jump(v); else this.inset[k].to = v; } if (now) this.offset(); this.room = Math.min(...this.slopes()); this.draw(); }
 
   /* ---------- one frame ---------- */
   tick(now, force) {
@@ -255,7 +263,8 @@ export class Stage {
   get facing() { return this.camera.position.clone().sub(this.controls.target).normalize().toArray(); }
   /** Frame a box from a direction. The camera swings round the work instead of cutting through it. */
   look(direction, { box = this.box(), ms = 800, tight = 1.13 } = {}) {
-    const d = V(direction ?? this.facing).normalize(), { clientWidth: w, clientHeight: h } = this.host, i = this.inset, v = Math.tan((this.camera.fov * Math.PI) / 360), tv = (v * Math.max(120, h - i.top.to - i.bottom.to)) / h, th = (v * Math.max(120, w - i.left.to - i.right.to)) / h;
+    const d = V(direction ?? this.facing).normalize(), { clientWidth: w, clientHeight: h } = this.host; this.framed = { direction, box, tight, ms, t0: performance.now(), seen: w > 0 && h > 0 };
+    if (!w || !h) return; const [tv, th] = this.slopes(); // no size yet, while an app lays its panes out: framed as soon as there is one
     const x = new THREE.Vector3(0, 0, 1).cross(d); if (x.length() < 1e-3) x.set(1, 0, 0); x.normalize(); const y = d.clone().cross(x), c = V(box.mid); let dist = 1;
     for (let n = 0; n < 8; n++) { const q = V([0, 1, 2].map((k) => ((n >> k) & 1 ? box.hi : box.lo)[k])).sub(c), z = q.dot(d); dist = Math.max(dist, z + (Math.abs(q.dot(x)) / th) * tight, z + (Math.abs(q.dot(y)) / tv) * tight); }
     const to = new THREE.Spherical().setFromVector3(flip(d)), from = new THREE.Spherical().setFromVector3(flip(this.camera.position.clone().sub(this.controls.target))); to.phi = Math.max(0.001, Math.min(Math.PI - 0.001, to.phi)); to.radius = dist;

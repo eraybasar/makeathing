@@ -14,7 +14,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { DesignKind } from "./contract.ts";
 import styles from "./design.module.css";
 import { messages } from "./messages.ts";
-import { saidBy } from "./own.ts";
+import { saidBy, whole } from "./own.ts";
 
 export const DESIGN_READ = ["folder"] as const;
 
@@ -64,7 +64,7 @@ export function DesignScreen({ held }: ThingViewProps<typeof DesignKind, typeof 
 				from.postMessage({ makeathing: "comment", id: said.id, sent: answer.kind === "done", said: why }, "*");
 			});
 		} else {
-			void run((ctx) => use.ask(said.asked, ctx)).then((answer) => {
+			void run((ctx) => whole(said.asked, (one) => use.ask(one, ctx))).then((answer) => {
 				const to = { makeathing: "answer", n: said.n };
 				from.postMessage(
 					answer.kind === "done"

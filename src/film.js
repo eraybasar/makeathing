@@ -107,7 +107,7 @@ export function film(design, layout, written = design.plan?.steps ?? []) {
       } });
   });
   /* ---------- putting together ---------- */
-  const group = Object.fromEntries(all.map((i) => [i.id, new Set([i.id])])), done = new Set(); let before = Object.fromEntries(all.map((i) => [i.id, slots[i.id].m])); const plugged = new Set(), tied = new Set(); // cables in place so far
+  const nothing = [], group = Object.fromEntries(all.map((i) => [i.id, new Set([i.id])])), done = new Set(); let before = Object.fromEntries(all.map((i) => [i.id, slots[i.id].m])); const plugged = new Set(), tied = new Set(); // cables in place so far
   // Straight off the last bed, parts fly to the bench.
   const off = {}; for (const s of scenes) Object.assign(off, s.lies);
   /** The tool at this moment: at work, on its way to the next place, or coming and going. */
@@ -119,7 +119,9 @@ export function film(design, layout, written = design.plan?.steps ?? []) {
     if (next && next.a - q < 0.4) { const e = smooth(over(q, next.a - 0.4, next.a)); return { ...move(pose(next, next.a), away * (1 - e)), fade: over(q, next.a - 0.4, next.a - 0.25) }; } if (last && q - last.b < 0.35) { const e = smooth(over(q, last.b, last.b + 0.35)); return { ...move(pose(last, last.b), away * e), fade: 1 - over(q, last.b + 0.2, last.b + 0.35) }; } return null;
   }
   steps.forEach((step, n) => {
-    const adds = ids(step.add).filter((id) => step.again || !done.has(id)), here = step.show ? ids(step.show).filter((id) => !adds.includes(id)) : [...done], clearly = ids(step.seeThrough), cabling = list(step.wire).map((id) => wires.find((w) => w.id === id)).filter(Boolean), idle = !adds.length && !step.up && !step.join && !cabling.length; if (!here.length && !n && adds.length > 1 && !step.show) { here.push(adds.reduce((a, b) => (by[b].part.mass > by[a].part.mass ? b : a))); adds.splice(adds.indexOf(here[0]), 1); }
+    const shown = step.show && new Set(ids(step.show)); // a part put together earlier, but not shown here, was laid aside and comes back now
+    const adds = ids(step.add).filter((id) => step.again || !done.has(id) || (shown && !shown.has(id))); if (step.add && !adds.length && ids(step.add).length) nothing.push(step.title ?? `Step ${n + 1}`);
+    const here = step.show ? ids(step.show).filter((id) => !adds.includes(id)) : [...done], clearly = ids(step.seeThrough), cabling = list(step.wire).map((id) => wires.find((w) => w.id === id)).filter(Boolean), idle = !adds.length && !step.up && !step.join && !cabling.length; if (!here.length && !n && adds.length > 1 && !step.show) { here.push(adds.reduce((a, b) => (by[b].part.mass > by[a].part.mass ? b : a))); adds.splice(adds.indexOf(here[0]), 1); }
     if (typeof step.from === 'string' && !SIDE[step.from]) throw new Error(`Step "${step.title}": from is ${Object.keys(SIDE).join(', ')}, or [x, y, z].`); const join = joinOf(step), hand = toolOf(join, step), wet = join && WET.includes(join.with), R = UP[step.up ?? '+z']; if (!R) throw new Error(`Step "${step.title}": up is ${Object.keys(UP).join(', ')}, the side to turn upwards.`);
     const at = here.length ? here : adds, together = [...new Set([...here, ...adds])], b = together.length ? box(together, (id) => compose(R, by[id].rest)) : whole, A = compose(translation([whole.mid[0] - b.mid[0], whole.mid[1] - b.mid[1], z0 - b.lo[2] + (hand === 'clamp' ? rise : 0)]), R), final = (id) => compose(A, by[id].rest);
     const set = {}; for (const i of all) {
@@ -211,6 +213,6 @@ export function film(design, layout, written = design.plan?.steps ?? []) {
   });
   function grips(walls, p, n) { let best = null; const x = sideOf(n), y = cross(n, x); for (let i = 0; i < 16; i++) { const a = (i / 16) * 2 * Math.PI, w = add(mul(x, Math.cos(a)), mul(y, Math.sin(a))), throat = Math.max(0, ...hits(walls, add(p, mul(n, -0.5)), w)) - w[2] * 1e-3; if (!best || throat < best.throat) best = { x: w, throat }; } return { x: best.x, throat: best.throat + 5 * real, thick: Math.max(2, ...hits(walls, add(p, mul(n, 0.5)), mul(n, -1)).map((t) => t - 0.5)) }; }
   const total = t0, find = (t) => { let k = scenes.length - 1; while (k > 0 && t < scenes[k].t0 - 1e-9) k--; return k; };
-  return { scenes, stuck, total, bench, bed, z: z0, span, size: layout.printer.size, guessed: !written.length && steps.length > 0, find,
+  return { scenes, stuck, idle: nothing, total, bench, bed, z: z0, span, size: layout.printer.size, guessed: !written.length && steps.length > 0, find,
     at(t) { const k = find(Math.max(0, Math.min(total, t))), sc = scenes[k], s = Math.max(0, Math.min(sc.length, t - sc.t0)); let shot = 0; sc.shots.forEach((x, n) => { if (s >= x.s - 1e-6) shot = n; }); return { scene: k, s, shot: sc.shots[shot], shotId: `${k}.${shot}`, ...sc.state(s) }; } };
 }
