@@ -1,4 +1,5 @@
 import { apply, bounds, cross, dot, len, sub, unit, turn, placement } from './math.js';
+import { better, supports, supportsFor } from './lay.js';
 
 const tri = (mesh, t) => [0, 1, 2].map((k) => { const i = mesh.indices[t + k] * 3; return [mesh.positions[i], mesh.positions[i + 1], mesh.positions[i + 2]]; });
 
@@ -35,22 +36,24 @@ export function sheet({ mesh, box: [lo, hi] }) {
   return null;
 }
 
+const way = (r) => `printRotate: [${r.map((v) => +v.toFixed(1) || 0).join(', ')}]`;
+/** How a part prints: the way it lies, what it needs under it, and what to look out for. */
 export function printReport(part, printer) {
-  const m = placement({ rotate: part.printRotate ?? [0, 0, 0] }), b = bounds(part.mesh.positions, m), notes = [];
-  let overhang = 0, contact = 0;
+  const m = placement({ rotate: part.printRotate ?? [0, 0, 0] }), b = bounds(part.mesh.positions, m), notes = []; let contact = 0;
   for (let t = 0; t < part.mesh.indices.length; t += 3) {
     const v = tri(part.mesh, t).map((p) => apply(m, p)), n = cross(sub(v[1], v[0]), sub(v[2], v[0])), a = len(n) / 2; if (!a) continue;
-    const nz = n[2] / (2 * a), low = Math.max(v[0][2], v[1][2], v[2][2]) - b.min[2] < 0.05;
-    if (low && nz < -0.99) contact += a; else if (nz < -0.72) overhang += a;
+    if (n[2] / (2 * a) < -0.99 && Math.max(v[0][2], v[1][2], v[2][2]) - b.min[2] < 0.05) contact += a;
   }
+  const s = part.support === false ? supports(part.mesh, m) : supportsFor(part, m), held = s && part.support !== false, best = part.lies === 'asked' ? better(part.mesh, part.printRotate, printer?.size) : null;
+  notes.push(part.lies === 'turned' ? `turned for printing (${way(part.printRotate)}), which needs less support than the way it is drawn` : part.lies === 'asked' ? 'lies the way the design asks' : 'lies the way it is drawn');
+  if (held) notes.push(`needs support under ${(s.area / 100).toFixed(1)} cm2, so break-away supports are in the print files: ${((s.volume * part.density) / 1000).toFixed(1)} g${s.onPart ? '. Some stand on the part itself, so check a hand or pliers can reach them' : ''}. To do without, slope that underside 45 degrees or split the part there`);
+  else if (s) notes.push(`${(s.area / 100).toFixed(1)} cm2 would hang in the air, and support: false leaves it so`); else notes.push('needs no support');
+  if (best) notes.push(`${way(best.rotate)} would print better${best.area < best.now * 0.7 ? `: ${(best.area / 100).toFixed(1)} instead of ${(best.now / 100).toFixed(1)} cm2 to support` : ', standing lower or on a larger base'}. Keep this one only if strength or looks need it`);
   const fits = printer && b.size[2] <= printer.size[2] && ((b.size[0] <= printer.size[0] && b.size[1] <= printer.size[1]) || (b.size[1] <= printer.size[0] && b.size[0] <= printer.size[1]));
   if (printer && !fits) notes.push(`does not fit ${printer.name} (${printer.size.join(' x ')} mm)`);
-  if (contact < 20) notes.push(`only ${contact.toFixed(0)} mm2 touches the bed: turn it with printRotate, or add a brim`);
-  else if (b.size[2] > 6 * Math.sqrt(contact)) notes.push('tall on a small base: may wobble loose while printing');
-  if (overhang > 30) notes.push(`${(overhang / 100).toFixed(1)} cm2 faces down steeper than 45 degrees and needs support or a bridge`);
-  const thin = part.thinnest;
-  if (thin && thin.t < 0.8) notes.push(`wall about ${thin.t.toFixed(2)} mm near ${thin.at.map((v) => v.toFixed(0)).join(', ')}: thinner than two 0.4 mm lines`);
-  return { size: b.size, contact, overhang, notes };
+  if (contact < 20) notes.push(`only ${contact.toFixed(0)} mm2 touches the bed: give it a flat face, or add a brim`);
+  else if (b.size[2] > 6 * Math.sqrt(contact)) notes.push('tall on a small base: may wobble loose while printing, so add a brim');
+  return { size: b.size, contact, support: held ? { area: s.area, volume: s.volume, onPart: s.onPart } : null, notes };
 }
 
 function hull2(points) {

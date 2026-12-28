@@ -4,7 +4,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { zipSync } from 'fflate';
 import { encode } from './codec.js';
-import { FILAMENTS, suited } from './printers.js';
 import { MATERIALS, KINDS } from './materials.js';
 
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
@@ -20,8 +19,7 @@ export async function running(project) {
 export async function serve(project, { port = 4870 } = {}) {
   const existing = await running(project); if (existing) return { url: existing, reused: true, close() {} };
   const clients = new Set(); let state = null, busy = null, again = false, careful = false, settle, turn = 0, print = '', timer, url;
-  // For each printer, only the filaments it can use.
-  const shelf = () => { const s = project.setup, extras = s?.extras ?? []; return { setup: s, bed: project.bed(state?.design), filaments: Object.fromEntries(Object.entries(FILAMENTS).filter(([id]) => !s?.printer || suited(s.printer, id, extras).ok).map(([id, f]) => [id, { label: f.label, about: f.about, nozzle: f.nozzle, bed: f.bed, dry: f.dry, note: s?.printer ? suited(s.printer, id, extras).note : '' }])), cannot: s?.printer ? Object.keys(FILAMENTS).map((id) => [FILAMENTS[id].label, suited(s.printer, id, extras)]).filter(([, r]) => !r.ok).map(([label, r]) => ({ label, why: r.why })) : [] }; };
+  const shelf = () => project.shelf(state?.design);
   const tell = (event, data = {}) => { for (const c of clients) c.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
   /** quick: show the new shape at once, then check it for overlaps when the changes stop. by: the page that asked, which gets the result as its answer. */
   const rebuild = ({ quick = false, by } = {}) => {
@@ -72,7 +70,7 @@ export async function serve(project, { port = 4870 } = {}) {
     try {
       if (u.pathname === '/events') { res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' }); res.write('retry: 1000\n\n'); clients.add(res); req.on('close', () => clients.delete(res)); return; }
       if (u.pathname === '/api/export') {
-        const files = await project.export(u.searchParams.get('format'), { part: u.searchParams.get('part') ?? undefined, make: u.searchParams.get('make') ?? undefined });
+        const files = await project.export(u.searchParams.get('format'), { part: u.searchParams.get('part') ?? undefined, make: u.searchParams.get('make') ?? undefined, supports: u.searchParams.get('supports') !== 'no' });
         const one = files.length === 1 ? files[0] : { name: `${u.searchParams.get('format')}-files.zip`, data: zipSync(Object.fromEntries(files.map((f) => [f.name, f.data]))) };
         res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename="${one.name}"` }).end(one.data); return;
       }

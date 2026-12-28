@@ -7,6 +7,7 @@ import { apply, bounds, compose, translation, invert, turn, pose, placement } fr
 import { explosion, apart, instancesOf } from '../explode.js';
 import { surface, printed } from './surface.js';
 import { Layers } from './layers.js';
+import { faceted, pale } from '../plate.js';
 import { Contact, grid, boards } from './land.js';
 import { scenery } from './places.js';
 import { Dust } from './dust.js';
@@ -36,7 +37,7 @@ export class Stage {
     this.beyond = new THREE.Plane(); this.faint = new THREE.Group(); this.faint.visible = false; this.scene.add(this.faint); const under = { clippingPlanes: [this.beyond], depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
     this.haze = new THREE.MeshBasicMaterial(under); this.wisps = new THREE.LineBasicMaterial(under); const tint = () => { const d = dusk.matches; this.haze.color.set(d ? '#c9d2d2' : '#5b686b'); this.haze.opacity = d ? 0.06 : 0.08; this.wisps.color.set(d ? '#dfe6e6' : '#1a2629'); this.wisps.opacity = d ? 0.22 : 0.27; this.draw(); }; dusk.addEventListener('change', tint); dusk.addEventListener('change', () => { if (this.there.to > 0 && this.placed) { this.place(...this.placed); this.mood(); } }); tint();
     this.land = new THREE.Group(); this.scene.add(this.land); this.dust = new Dust(this.land); this.sheetsOut = []; this.contact = new Contact(r); this.lens = new Lens(r); this.lamps = new Lamps(this); this.glim = new Glide(1, 0.3); this.rule = grid(this.contact); this.rule.mesh.changed = () => this.draw(); this.land.add(this.rule.mesh, this.rule.shade); this.ruled = new Glide(0, 0.24); this.there = new Glide(0, 0.34); this.inked = 1;
-    this.deposit = new Layers(r.capabilities.getMaxAnisotropy()); this.scene.add(this.deposit.group); this.aside.push(this.deposit.group); this.hatch = hatch(); this.sheet = new THREE.PlaneGeometry(1, 1); this.outline = outline();
+    this.deposit = new Layers(r.capabilities.getMaxAnisotropy()); this.scene.add(this.deposit.group); this.aside.push(this.deposit.group); this.stood = { list: null, group: new THREE.Group() }; this.scene.add(this.stood.group); this.aside.push(this.stood.group); this.hatch = hatch(); this.sheet = new THREE.PlaneGeometry(1, 1); this.outline = outline();
     new ResizeObserver(() => this.resize()).observe(host); this.resize();
     this.light = STEPS[0]; this.turn = 0; this.pace = new Pace((step) => this.lighten(step));
     const loop = (now) => { requestAnimationFrame(loop); this.tick(now); this.pace.see(now, this.there.to > 0); }; requestAnimationFrame(loop);
@@ -208,7 +209,13 @@ export class Stage {
     const lo = [Math.min(...list.map((m) => m.x - m.w / 2)), Math.min(...list.map((m) => m.y - m.d / 2))], hi = [Math.max(...list.map((m) => m.x + m.w / 2)), Math.max(...list.map((m) => m.y + m.d / 2))], b = this.box({ at: 'rest' }), r = Math.max(hi[0] - lo[0], hi[1] - lo[1], b.size[2]) * 0.85; this.spot = { x: (lo[0] + hi[0]) / 2, y: (lo[1] + hi[1]) / 2, z, size: Math.max(hi[0] - lo[0], hi[1] - lo[1]) * 1.15, reach: Math.max(4, Math.hypot(...b.size) * 0.16) }; this.aim(lo, hi, z, r, this.sunny ?? DAY);
   }
   /** The mats lie on a bed that moves: shift them along Y with it. */
-  slide(by) { this.slid = by; this.deposit.group.position.y = by; for (const m of this.mats) if (!m.gone) { m.home ??= m.mesh.position.y; m.mesh.position.y = m.home + by; } }
+  /** Break-away supports on the bed: [{ mesh, matrix, color }]. They grow with the parts. */
+  stands(list = []) {
+    const s = this.stood; if (s.list === list || (!list.length && !s.group.children.length)) return; s.list = list; for (const m of s.group.children) { m.geometry.dispose(); m.material.dispose(); } s.group.clear();
+    for (const e of list) { const flat = faceted(e.mesh), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(flat.positions, 3)); g.setAttribute('normal', new THREE.BufferAttribute(flat.normals, 3)); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: pale(e.color), roughness: 0.85, side: THREE.DoubleSide, clippingPlanes: [this.plane], clipShadows: true })); m.matrixAutoUpdate = false; m.matrix.fromArray(e.matrix); m.castShadow = m.receiveShadow = true; s.group.add(m); }
+    this.reshade = true; this.draw();
+  }
+  slide(by) { this.slid = by; this.deposit.group.position.y = this.stood.group.position.y = by; for (const m of this.mats) if (!m.gone) { m.home ??= m.mesh.position.y; m.mesh.position.y = m.home + by; } }
   /** Point the sun, and fit its shadow to the space in use. */
   aim(lo, hi, z, r, from) {
     const p = V([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, z]);

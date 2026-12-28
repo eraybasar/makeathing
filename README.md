@@ -39,13 +39,13 @@ Section cuts are solid, and the removed half stays as a ghost. Measure between a
 
 ![The bobblehead nodding while the room goes dark and it glows from inside](https://raw.githubusercontent.com/eraybasar/makeathing/main/site/media/patch-try.gif)
 
-Play with the object under real physics in a place that suits it: a toy in the playroom, a machine on the workbench, a pen holder on a desk. Press the labels on its parts, or drag anything. Lights light up, joints hold or swing. Stress test a part. Find clashes, thin walls and overhangs.
+Play with the object under real physics in a place that suits it: a toy in the playroom, a machine on the workbench, a pen holder on a desk. Press the labels on its parts, or drag anything. Lights light up, joints hold or swing. Stress test a part. Find clashes, broken geometry and walls too thin to print.
 
 ### Follow the build
 
 ![The top of the head going on, then the last screw going in](https://raw.githubusercontent.com/eraybasar/makeathing/main/site/media/patch-build.gif)
 
-The build plays as a film you can pause, scrub and step through: beds print layer by layer, glue goes where parts touch, then each part is pressed, screwed or slid home. With it come 3MF files laid out for your printer, STEP, STL, DXF and SVG, cut lists and shopping lists. Or one HTML file to send to a friend.
+The build plays as a film you can pause, scrub and step through: beds print layer by layer, glue goes where parts touch, then each part is pressed, screwed or slid home. Each part is turned the way it prints best, and gets break-away supports only where it needs them. With it come 3MF files laid out for your printer, each with a preview picture, STEP, STL, DXF and SVG, cut lists and shopping lists. Or one HTML file to send to a friend.
 
 ### Wire it up
 
@@ -96,6 +96,12 @@ The plugin comes from a clone of this repository, built as under "Contributing":
 pi-roam plugin install ./plugins/pi-roam
 ```
 
+**ChatGPT, Codex and other apps that show MCP Apps** (experimental): the viewer opens inside the chat, and the design is built in your own browser, so the server runs no design code. See [docs/HOSTED.md](docs/HOSTED.md).
+
+```bash
+makeathing host --port 8787 --origin https://your.address   # then give the app https://your.address/mcp
+```
+
 An agent with none of these can be told: "Run `makeathing guide` and follow it."
 
 Now ask for something: *"Use Makeathing to design a headphone hook for a 25 mm desk edge, printed in PETG."*
@@ -118,7 +124,7 @@ your editor ──────────┘   design.mjs         └── one
                           .makeathing/  (printer, sizes, versions, notes)
 ```
 
-Everything meets in a plain folder, so any mix of agents, editors and people can work on one design. `src/runner.js` builds each design in its own process, `sim.js` holds the physics used by both the page and `simulate`, and `stress.js` is the solver.
+Everything meets in a plain folder, so any mix of agents, editors and people can work on one design. `src/runner.js` builds each design in its own process, `sim.js` holds the physics used by both the page and `simulate`, and `stress.js` is the solver. For apps on the web, `src/host.js` serves the viewer with its own backend inside it (`src/web/`), which runs the same `build.js` in a browser worker.
 
 ## What to trust
 
@@ -133,6 +139,8 @@ Shapes, volumes and clashes are computed exactly, or close to it. The rest is an
 ## Security
 
 Design files are code. Each build runs under Node's permission model: it can read the project and Makeathing's own folders, and cannot write files or start programs. Imports are limited to the project, and network globals are removed. Node 22 has no hard network barrier, so treat a design from a stranger as you would any script. The viewer listens on 127.0.0.1 only and turns away other sites.
+
+`makeathing host` is the one part meant for the open web, and it runs no design code at all: each design is built in the browser of the person looking at it, inside the frame their app gives the viewer. See [docs/HOSTED.md](docs/HOSTED.md).
 
 ## Contributing
 

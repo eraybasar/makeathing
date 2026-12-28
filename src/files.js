@@ -1,7 +1,8 @@
 // File writers that need only the mesh. Browser-safe: the viewer uses them too.
 import { zipSync, strToU8 } from 'fflate';
 import { PRINTERS } from './printers.js';
-import { apply, bounds, placement, compose, translation, IDENTITY } from './math.js';
+import { apply, bounds, placement, compose, invert, translation, IDENTITY } from './math.js';
+import { supportsFor } from './lay.js';
 
 export function stl(items) {
   const count = items.reduce((s, i) => s + i.mesh.indices.length / 3, 0), out = new DataView(new ArrayBuffer(84 + count * 50)); let o = 84;
@@ -24,14 +25,23 @@ export function weld(mesh) {
 }
 const xml = (s) => String(s).replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function threemf(items, title = 'Makeathing') {
-  const parts = [...new Map(items.map((i) => [i.part.id, i.part])).values()], id = (p) => parts.indexOf(p) + 2;
+/** One mesh out of several: [{ mesh, matrix }]. */
+export function joined(items) {
+  const positions = new Float32Array(items.reduce((s, i) => s + i.mesh.positions.length, 0)), indices = new Uint32Array(items.reduce((s, i) => s + i.mesh.indices.length, 0)); let p = 0, n = 0;
+  for (const { mesh, matrix = IDENTITY } of items) { const base = p / 3; for (const i of mesh.indices) indices[n++] = base + i; for (let i = 0; i < mesh.positions.length; i += 3, p += 3) positions.set(apply(matrix, [mesh.positions[i], mesh.positions[i + 1], mesh.positions[i + 2]]), p); }
+  return { positions, indices };
+}
+
+/** items: [{ part, matrix, support }]. A part and its support are one mesh: slicers take two for two things, and would move them apart. picture: a PNG to show for the file. */
+export function threemf(items, title = 'Makeathing', picture) {
+  const parts = [...new Map(items.map((i) => [i.part.id, i.part])).values()], id = (p) => parts.indexOf(p) + 2, held = new Map(items.filter((i) => i.support).map((i) => [i.part.id, i])), numbers = (m) => [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14].map((k) => +m[k].toFixed(6)).join(' ');
+  const solid = (p, n) => { const h = held.get(p.id), w = weld(h ? joined([{ mesh: p.mesh, matrix: compose(invert(h.support.matrix), h.matrix) }, { mesh: h.support.mesh }]) : p.mesh); return `<object id="${id(p)}" type="model" name="${xml(p.label)}" pid="1" pindex="${n}"><mesh><vertices>${w.points.map((v) => `<vertex x="${+v[0].toFixed(4)}" y="${+v[1].toFixed(4)}" z="${+v[2].toFixed(4)}"/>`).join('')}</vertices><triangles>${w.triangles.map((t) => `<triangle v1="${t[0]}" v2="${t[1]}" v3="${t[2]}"/>`).join('')}</triangles></mesh></object>`; };
   const model = `<?xml version="1.0" encoding="UTF-8"?>
-<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">${xml(title)}</metadata><metadata name="Application">Makeathing</metadata><resources><basematerials id="1">${parts.map((p) => `<base name="${xml(p.material)}" displaycolor="${p.color.toUpperCase()}FF"/>`).join('')}</basematerials>${parts.map((p, n) => { const w = weld(p.mesh); return `<object id="${id(p)}" type="model" name="${xml(p.label)}" pid="1" pindex="${n}"><mesh><vertices>${w.points.map((v) => `<vertex x="${+v[0].toFixed(4)}" y="${+v[1].toFixed(4)}" z="${+v[2].toFixed(4)}"/>`).join('')}</vertices><triangles>${w.triangles.map((t) => `<triangle v1="${t[0]}" v2="${t[1]}" v3="${t[2]}"/>`).join('')}</triangles></mesh></object>`; }).join('')}</resources><build>${items.map((i) => { const m = i.matrix ?? IDENTITY; return `<item objectid="${id(i.part)}" transform="${[0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14].map((k) => +m[k].toFixed(6)).join(' ')}"/>`; }).join('')}</build></model>`;
+<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">${xml(title)}</metadata><metadata name="Application">Makeathing</metadata><resources><basematerials id="1">${parts.map((p) => `<base name="${xml(p.material)}" displaycolor="${p.color.toUpperCase()}FF"/>`).join('')}</basematerials>${parts.map(solid).join('')}</resources><build>${items.map((i) => `<item objectid="${id(i.part)}" transform="${numbers(i.support ? i.support.matrix : i.matrix ?? IDENTITY)}"/>`).join('')}</build></model>`;
   return zipSync({
-    '[Content_Types].xml': strToU8('<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'),
-    '_rels/.rels': strToU8('<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'),
-    '3D/3dmodel.model': strToU8(model),
+    '[Content_Types].xml': strToU8('<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>' + (picture ? '<Default Extension="png" ContentType="image/png"/>' : '') + '</Types>'),
+    '_rels/.rels': strToU8('<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>' + (picture ? '<Relationship Target="/Metadata/thumbnail.png" Id="rel1" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail"/>' : '') + '</Relationships>'),
+    '3D/3dmodel.model': strToU8(model), ...(picture && { 'Metadata/thumbnail.png': [new Uint8Array(picture), { level: 0 }] }),
   });
 }
 
@@ -39,13 +49,14 @@ export function threemf(items, title = 'Makeathing') {
 export const COMMON = PRINTERS.find((p) => p.short === 'A1');
 
 /** Lay the printed parts out on as few beds as a simple shelf packing manages. One material to a bed: they want different heat, and most do not stick to each other. */
-export function beds(design, printer = COMMON, gap = 6) {
+export function beds(design, printer = COMMON, { gap = 6, supports = true } = {}) {
   const [W, D, H] = printer.size, items = [], tooBig = [];
   for (const part of design.parts.filter((p) => p.make === 'print')) {
     let turned = placement({ rotate: part.printRotate ?? [0, 0, 0] }), b = bounds(part.mesh.positions, turned);
     if (b.size[1] > b.size[0]) { turned = compose(placement({ rotate: [0, 0, 90] }), turned); b = bounds(part.mesh.positions, turned); }
+    const support = supports ? supportsFor(part, turned) : null; if (support) { const s = bounds(support.mesh.positions), lo = b.min.map((v, k) => Math.min(v, s.min[k])), hi = b.max.map((v, k) => Math.max(v, s.max[k])), size = hi.map((v, k) => v - lo[k]); if (size[0] <= W && size[1] <= D) b = { min: lo, max: hi, size }; }
     if (b.size[0] > W || b.size[1] > D || b.size[2] > H) { tooBig.push(part.id); continue; }
-    for (let i = 0; i < part.count; i++) items.push({ part, turned, b });
+    for (let i = 0; i < part.count; i++) items.push({ part, turned, b, support });
   }
   const order = [...new Set(items.map((i) => i.part.material))]; items.sort((a, b) => order.indexOf(a.part.material) - order.indexOf(b.part.material) || b.b.size[1] - a.b.size[1]);
   const plates = [];
@@ -61,7 +72,7 @@ export function beds(design, printer = COMMON, gap = 6) {
   }
   for (const p of plates) {
     const w = Math.max(...p.items.map((i) => i.x + i.b.size[0])), d = Math.max(...p.items.map((i) => i.y + i.b.size[1]));
-    p.items = p.items.map((i) => ({ part: i.part, matrix: compose(translation([i.x - i.b.min[0] + (W - w) / 2, i.y - i.b.min[1] + (D - d) / 2, -i.b.min[2]]), i.turned) })); delete p.rows; delete p.y;
+    p.items = p.items.map((i) => { const to = translation([i.x - i.b.min[0] + (W - w) / 2, i.y - i.b.min[1] + (D - d) / 2, -i.b.min[2]]); return { part: i.part, matrix: compose(to, i.turned), ...(i.support && { support: { ...i.support, matrix: to } }) }; }); delete p.rows; delete p.y;
   }
   return { printer, plates, tooBig };
 }

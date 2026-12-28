@@ -44,11 +44,11 @@ The page lives in Claude's artifact host, comments arrive through Claude's chat,
 | Playable physics scene | Yes. Drag, drive joints, drop props |
 | Same scene run by the agent, with pass criteria | Yes |
 | Stress test, one part | Yes, with layer weakness for prints |
-| Clashes, thin walls, overhangs | Yes, clashes also through each joint's travel |
+| Clashes, thin walls, broken geometry | Yes, clashes also through each joint's travel |
 | Bending parts, magnets, liquids, air | No. Rigid bodies only |
 | Electronics | Partly. Ports, cables, power and ground are checked, and lamps light up when their circuit is closed. No circuit simulation |
 | **Make** | |
-| Print beds, printer choice, 3MF | Yes. Asked first, and filaments are limited to what the printer can use |
+| Print beds, supports, printer choice, 3MF | Yes. Parts are turned to need the least support, and what is left gets break-away supports. Asked first, and filaments are limited to what the printer can use |
 | Shopping list, cut list, steps | Yes. One film to scrub, from printing through glue, screws and press fits |
 | Wiring | Yes. Each wire as a step, with pins and tools |
 | Sewing and paper templates | No |

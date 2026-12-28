@@ -1,14 +1,16 @@
 import { settingOf, THINGS } from '../settings.js';
 import { joke, litter } from './titles.js';
 import { note, sticky, chalk, STICKY } from './paper.js';
-import { h, live, api, download, copy, within } from './ui.js';
+import { h, live, api, download, copy, within, local } from './ui.js';
 import { Stage, THREE, around } from './stage.js';
 import { sample } from './surface.js';
 import { icon } from './icons.js';
 import { cube } from './cube.js';
 import { decode, heat, scaleTop } from '../codec.js';
 import { createSim, SCENE } from '../sim.js';
-import { beds, bedName, stl, threemf } from '../files.js';
+import { beds, bedName } from '../files.js';
+import { bedFile, partFile } from '../plate.js';
+import { told } from '../lint.js';
 import { tray as trayOf } from '../tray.js';
 import { compose, translation, pose } from '../math.js';
 import { film, TOOLS } from '../film.js';
@@ -58,7 +60,7 @@ const range = (props) => filled(h('input', { type: 'range', ...props }));
 let toastTimer; const toast = (text, ms = 4500) => { clearTimeout(toastTimer); const old = host.querySelector('.toast'); if (!text) { if (old) { old.classList.add('bye'); setTimeout(() => old.remove(), 200); } return; } if (old && !old.classList.contains('bye')) old.textContent = text; else host.append(h('div', { class: 'toast', role: 'status' }, text)); if (ms) toastTimer = setTimeout(() => toast(''), ms); };
 /** A note is saved. Inside an app that can pass it on, ask it to, and say whether it went. */
 const noted = ({ id }) => {
-  const saved = (why) => toast(`${why ? `${why} ` : ''}Saved. Tell your agent to check your notes, unless it is already waiting for them.`, 7000); if (!within) return saved();
+  const saved = (why) => toast(`${why ? `${why} ` : ''}Saved. Tell your agent to check your notes, unless it is already waiting for them.`, 7000); if (local) return local.noted(id).then((sent) => toast(sent ? 'Sent to your agent.' : 'That could not be sent from here. Say it in the chat instead.', 7000)); if (!within) return saved();
   const heard = (e) => { if (e.source !== parent || e.data?.makeathing !== 'comment' || e.data.id !== id) return; done(); if (e.data.sent) toast('Sent to your agent.'); else saved(String(e.data.said ?? '')); }, done = () => { clearTimeout(late); removeEventListener('message', heard); }, late = setTimeout(() => { done(); saved(); }, 8000);
   addEventListener('message', heard); parent.postMessage({ makeathing: 'comment', id }, '*');
 };
@@ -113,16 +115,16 @@ document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.menu')
 function head() {
   const now = TABS.findIndex(([id]) => id === S.tab); TABS.forEach(([id], k) => { const b = document.getElementById(`tab-${id}`); b.setAttribute('aria-selected', k === now); b.classList.toggle('past', k < now); });
   const v = S.state?.versions ?? [], d = D();
-  title.title = d?.about ?? ''; versions.replaceChildren(...[!shared && menu(v.length ? `v${v.at(-1).n}` : 'Versions', () => [h('button', { onclick: () => attempt(async () => { closeMenus(); const r = await api.post('save', { title: 'Saved from the viewer' }); toast(r.unchanged ? `Nothing changed since v${r.n}` : `Saved v${r.n}`); await extras(); }) }, 'Save this as a version'), ...[...v].reverse().map((q) => h('button', { title: 'Go back to this version', onclick: () => attempt(async () => { closeMenus(); toast(`Going back to v${q.n}…`, 0); S.edits = {}; await api.post('restore', { n: q.n }); }) }, `v${q.n}  ${q.title}`, h('small', {}, `${new Date(q.at).toLocaleString()}${q.reason ? `. ${q.reason}` : ''}`)))])].filter(Boolean));
+  title.title = d?.about ?? ''; versions.replaceChildren(...[!shared && !local && menu(v.length ? `v${v.at(-1).n}` : 'Versions', () => [h('button', { onclick: () => attempt(async () => { closeMenus(); const r = await api.post('save', { title: 'Saved from the viewer' }); toast(r.unchanged ? `Nothing changed since v${r.n}` : `Saved v${r.n}`); await extras(); }) }, 'Save this as a version'), ...[...v].reverse().map((q) => h('button', { title: 'Go back to this version', onclick: () => attempt(async () => { closeMenus(); toast(`Going back to v${q.n}…`, 0); S.edits = {}; await api.post('restore', { n: q.n }); }) }, `v${q.n}  ${q.title}`, h('small', {}, `${new Date(q.at).toLocaleString()}${q.reason ? `. ${q.reason}` : ''}`)))])].filter(Boolean));
   right.replaceChildren(...[d && menu([icon('export'), h('span', {}, 'Export')], () => { const run = (format) => () => { closeMenus(); save(format); }, has = (m) => d.parts.some((p) => p.make === m); return [
-      has('print') && h('button', { onclick: run('3mf') }, '3MF for printing', h('small', {}, 'Printed parts, laid out on beds')), h('button', { onclick: run('stl') }, 'STL', h('small', {}, 'Every made part, shape only')),
+      has('print') && h('button', { onclick: run('3mf') }, '3MF for printing', h('small', {}, 'Printed parts, laid out on beds')), h('button', { onclick: run('stl') }, 'STL', h('small', {}, 'Every made part, one file each')),
       !shared && h('button', { onclick: run('step') }, 'STEP', h('small', {}, 'Exact solids for other CAD programs')), !shared && (has('laser') || has('hand')) && h('button', { onclick: run('dxf') }, 'DXF outlines', h('small', {}, 'Flat parts, for a laser or knife')),
-      !shared && h('button', { onclick: () => attempt(async () => { closeMenus(); toast('Running the tests and packing the page…', 0); await download('/api/share'); toast(''); }) }, 'Page to share', h('small', {}, 'One HTML file that works offline'))].filter(Boolean); }), toggle].filter(Boolean));
+      !shared && !local && h('button', { onclick: () => attempt(async () => { closeMenus(); toast('Running the tests and packing the page…', 0); await download('/api/share'); toast(''); }) }, 'Page to share', h('small', {}, 'One HTML file that works offline'))].filter(Boolean); }), ...(local?.acts() ?? []), toggle].filter(Boolean));
 }
 function save(format, { part, make } = {}) {
   const d = D(), printer = S.state.bed;
-  if (!shared) { const q = new URLSearchParams({ format, ...(part && { part }), ...(make && { make }) }); attempt(async () => { toast('Preparing the file…', 0); await download(`/api/export?${q}`); toast('Downloaded. Have someone qualified check anything that carries weight.'); }); return; }
-  attempt(() => { const chosen = d.parts.filter((p) => (part ? p.id === part : make ? p.make === make : p.make !== 'buy')); if (format === 'stl') for (const p of chosen) download(stl([{ mesh: p.mesh }]), `${p.id}.stl`); else beds(d, printer).plates.forEach((p, i, all) => download(threemf(p.items, d.title), bedName(all, i))); });
+  if (!shared) { const q = new URLSearchParams({ format, ...(part && { part }), ...(make && { make }), ...(S.bare && { supports: 'no' }) }); attempt(async () => { toast('Preparing the file…', 0); await download(`/api/export?${q}`); toast('Downloaded. Have someone qualified check anything that carries weight.'); }); return; }
+  attempt(() => { const chosen = d.parts.filter((p) => (part ? p.id === part : make ? p.make === make : p.make !== 'buy')); if (format === 'stl') for (const p of chosen) download(partFile(p, { supports: !S.bare, bed: printer.size }), `${p.id}.stl`); else beds(d, printer, { supports: !S.bare }).plates.forEach((p, i, all) => download(bedFile(p, d.title), bedName(all, i))); });
 }
 
 /* ---------- moving between tabs ---------- */
@@ -131,7 +133,7 @@ function go(tab) { if (tab === S.tab || !D()) return; if (S.tab === 'design') S.
 /** Bring the stage to what this tab shows. Nothing is thrown away: parts, cut and camera all travel from where they are. */
 function enter({ fresh, first, reload, brisk } = {}) {
   const d = D(); if (!d) { sketching(first); fillPanel([h('h2', {}, S.state.sketch?.shapes?.length ? 'Taking shape' : 'Nothing here yet'), h('p', {}, 'Ask your agent to design something. It appears here as it takes shape.')], true); bar.replaceChildren(); fit(first); return; }
-  stopSim(); stage.clearExtras(); stage.ontick = null; S.aim = null; if (S.tab !== 'make') { shop.shut(); loom.film = null; pinCard(null); stage.grow = null; stage.printing(null); F.on = false; F.free = false; } flags.clear(); const same = stage.design === d; stage.show(d); wipe(); if (!reload) measure.points = []; over.replaceChildren();
+  stopSim(); stage.clearExtras(); stage.ontick = null; S.aim = null; if (S.tab !== 'make') { shop.shut(); loom.film = null; pinCard(null); stage.grow = null; stage.stands(NONE); stage.printing(null); F.on = false; F.free = false; } flags.clear(); const same = stage.design === d; stage.show(d); wipe(); if (!reload) measure.points = []; over.replaceChildren();
   if (first) fit(true);
   const design = S.tab === 'design'; stage.only = null; stage.ghosts = null; stage.hidden = design ? new Set([...S.hidden, ...(S.only ? d.parts.filter((p) => !S.only.includes(p.id)).map((p) => p.id) : [])]) : new Set(); stage.slicer(design ? S.section : null); stage.explode(design ? S.explode : 0); stage.selected = S.tab === 'test' ? new Set() : S.sel;
   if (S.tab !== 'test' || !S.test) stage.heatOff(); unpin(); if (S.tab !== 'test') { clearTimeout(warming); warming = setTimeout(() => { if (S.tab === 'design') stage.warm(placeOf(D(), Object.values(D().scenes)[0]), D().view ?? [1, -1.5, 0.85], where(D(), Object.values(D().scenes)[0])); }, 1400); }
@@ -158,7 +160,8 @@ function designPanel(fresh) {
   const d = D(), idea = S.state.sketch; if (S.tab !== 'design') return;
   if (idea?.shapes?.length && !idea.over) { const names = [...new Set(idea.shapes.map((s) => s.part))]; fillPanel([h('h2', {}, 'Taking shape'), h('p', {}, 'A rough idea, not the real parts yet. Tell your agent if it is heading the wrong way.'), h('div', { class: 'parts idea' }, names.map((n) => h('p', { class: n === idea.part ? 'lit' : '' }, n.replace(/[-_]/g, ' '))))], fresh); return; }
   const row = (p) => {
-    const set = (v) => { p.value = v; S.edits[p.id] = v; push(values()); };
+    // The design may have been rebuilt since this row was drawn, while a finger held the slider: the size to change is the one shown now.
+    const set = (v) => { p.value = v; S.edits[p.id] = v; const now = D().params.find((q) => q.id === p.id); if (now) now.value = v; push(values()); };
     if (typeof p.value === 'boolean') return h('label', { class: 'row' }, p.label, h('input', { type: 'checkbox', class: 'switch', checked: p.value, disabled: shared, onchange: (e) => set(e.target.checked) }));
     if (p.options) return h('label', { class: 'row' }, p.label, h('select', { disabled: shared, onchange: (e) => set(p.options[e.target.selectedIndex]) }, p.options.map((o) => h('option', { selected: o === p.value }, String(o)))));
     if (typeof p.value !== 'number') return h('label', { class: 'row' }, p.label, h('input', { value: p.value, disabled: shared, onchange: (e) => set(e.target.value) }));
@@ -179,7 +182,7 @@ function designPanel(fresh) {
       ...plastics(d),
       free.length > 0 && section('Joints', free.some((j) => stage.values[j.id]) && h('button', { class: 'quiet', onclick: homeJoints }, 'Reset')), ...free.map(jointRow), ...d.joints.filter((j) => j.follows).map((j) => { const { joint, ratio } = leader(d, j); return h('p', { class: 'follow', onpointerenter: () => showJoint(j), onpointerleave: () => showJoint(null) }, h('span', {}, j.label), h('span', { class: 'muted' }, `turns with ${joint.label}, × ${fmt(ratio, 2)}`)); }),
     ]),
-    (d.clashes.length > 0 || d.warnings.length > 0) && section('Needs attention'), ...d.clashes.map((c) => h('p', { class: 'fail' }, c.unknown ? `Could not compare ${c.a} and ${c.b}` : `${c.a} and ${c.b} overlap by ${fmt(c.volume, 0)} mm³`)), ...d.warnings.map((w) => h('p', { class: 'unsure' }, w)),
+    (d.clashes.length > 0 || d.warnings.length > 0 || d.flaws?.length > 0) && section('Needs attention'), ...(d.flaws ?? []).map((f) => h('p', { class: 'fail' }, told(d.parts.find((p) => p.id === f.part)?.label ?? f.part, f))), ...d.clashes.map((c) => h('p', { class: 'fail' }, c.unknown ? `Could not compare ${c.a} and ${c.b}` : `${c.a} and ${c.b} overlap by ${fmt(c.volume, 0)} mm³`)), ...d.warnings.map((w) => h('p', { class: 'unsure' }, w)),
     notes.length > 0 && section('Your notes'), ...notes.map((f) => h('div', { class: `note ${f.status === 'done' ? 'done' : ''}` }, f.text, h('div', { class: 'muted' }, f.status === 'done' ? f.reply || 'Done' : 'Waiting for your agent'))),
     d.risks.length > 0 && h('p', { class: 'small' }, `Stated risks: ${d.risks.join(', ').replace(/\.$/, '')}. Have someone qualified check this before it is used.`),
   ], fresh);
@@ -315,13 +318,14 @@ grip.addEventListener('pointerdown', (e) => { e.preventDefault(); grip.setPointe
 
 let pin = null;
 function ask(x, y, targets, kind) {
-  over.querySelector('.pop')?.remove(); const r = host.getBoundingClientRect(), names = [...new Set(targets.map((t) => D().parts.find((p) => p.id === t.partId).label))], cancel = () => { pin = null; setTool('turn'); tools(); }, box = h('textarea', { placeholder: 'What should change?', 'aria-label': 'What should change?', onkeydown: (e) => { e.stopPropagation(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(); if (e.key === 'Escape') cancel(); } });
+  over.querySelector('.pop')?.remove(); const r = host.getBoundingClientRect(), edge = side.getBoundingClientRect(), room = S.panel && edge.top < r.top + 100 && edge.left - r.left > 320 ? edge.left - r.left : r.width, // beside the panel if both fit, else over it
+    names = [...new Set(targets.map((t) => D().parts.find((p) => p.id === t.partId).label))], cancel = () => { pin = null; setTool('turn'); tools(); }, box = h('textarea', { placeholder: 'What should change?', 'aria-label': 'What should change?', onkeydown: (e) => { e.stopPropagation(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(); if (e.key === 'Escape') cancel(); } });
   const send = () => attempt(async () => {
     if (!box.value.trim()) return box.focus();
     const c = document.createElement('canvas'), src = stage.picture(), w = Math.min(1400, src.width); c.width = w; c.height = (src.height * w) / src.width; const g = c.getContext('2d'); g.fillStyle = '#dfe5e3'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height); g.drawImage(ink, 0, 0, c.width, c.height);
     const note = await api.post('feedback', { kind, text: box.value.trim(), targets: targets.map(({ partId, ...t }) => t), joints: stage.values, picture: c.toDataURL('image/png') }); cancel(); noted(note); await extras();
   });
-  over.append(h('div', { class: 'pop', style: `left:${Math.max(8, Math.min(r.width - 300, x - r.left + 16))}px;top:${Math.max(64, Math.min(r.height - 290, y - r.top + 14))}px` }, h('b', {}, names.length > 3 ? `${names.length} parts` : names.join(', ')), box, h('footer', {}, h('button', { onclick: cancel }, 'Cancel'), h('button', { class: 'main', onclick: send }, 'Send')))); box.focus({ preventScroll: true });
+  over.append(h('div', { class: 'pop', style: `left:${Math.max(8, Math.min(room - 300, x - r.left + 16))}px;top:${Math.max(64, Math.min(r.height - 290, y - r.top + 14))}px` }, h('b', {}, names.length > 3 ? `${names.length} parts` : names.join(', ')), box, h('footer', {}, h('button', { onclick: cancel }, 'Cancel'), h('button', { class: 'main', onclick: send }, 'Send')))); box.focus({ preventScroll: true });
 }
 const target = (p) => ({ part: p.item.id, partId: p.item.part.id, point: p.local.map((v) => +v.toFixed(2)), normal: p.normal.map((v) => +v.toFixed(3)) });
 let down = null, look = null; const canvas = stage.renderer.domElement;
@@ -460,7 +464,7 @@ function flag(key, p, text, mark = 'live', sub = '') { let e = flags.get(key); i
 const sweepFlags = (keep) => { for (const [k, e] of flags) if (k.startsWith(keep) && !e.seen) { e.remove(); flags.delete(k); } else e.seen = false; };
 
 function makeTab(fresh) {
-  const d = D(), plan = S.state.plan, was = F.film && F.of?.title === d.title ? { k: F.film.find(F.t), t: F.t } : null, layout = (S.beds = beds(d, S.state.bed)); let made = null;
+  const d = D(), plan = S.state.plan, was = F.film && F.of?.title === d.title ? { k: F.film.find(F.t), t: F.t } : null, layout = (S.beds = beds(d, S.state.bed, { supports: !S.bare })); let made = null;
   try { made = film(d, layout, plan.steps); } catch (e) { toast(e.message, 9000); made = film(d, layout, []); } const start = !F.film; Object.assign(F, { film: made, of: d, shot: null, frame: null }); if (!was) F.t = 0; F.t = Math.min(F.t, made.total); if (start) F.on = !calm.matches;
   const first = d.parts.find((p) => p.make === 'print'); shop.open(made, { slings: slings(S.state.setup?.printer), closed: S.state.setup?.printer?.chamber && S.state.setup.printer.chamber !== 'open', color: hex(first?.color ?? '#e0662b') });
   stage.explode(0); stage.only = null; F.place = null;
@@ -470,7 +474,7 @@ function makeTab(fresh) {
 /** Every part set out on its mat, with nothing else around. */
 let laid = null;
 function layOut(fresh) {
-  const inst = D().instances.map((i) => ({ id: i.id, part: D().parts.find((p) => p.id === i.part), rest: i.matrix })); laid = trayOf(inst, F.film.z); F.on = false; F.frame = null; F.place = null; F.shown = null; stage.only = stage.ghosts = null; stage.grow = null; stage.slide(0); stage.printing('bench'); stage.appear(); shop.show({}); loom.film = { wires: {}, ties: {} }; pinCard(null);
+  const inst = D().instances.map((i) => ({ id: i.id, part: D().parts.find((p) => p.id === i.part), rest: i.matrix })); laid = trayOf(inst, F.film.z); F.on = false; F.frame = null; F.place = null; F.shown = null; stage.only = stage.ghosts = null; stage.grow = null; stage.stands(NONE); stage.slide(0); stage.printing('bench'); stage.appear(); shop.show({}); loom.film = { wires: {}, ties: {} }; pinCard(null);
   stage.layout((i) => laid.at[i.id], { ms: 750, stagger: 9 }); stage.ground(F.film.z, laid.groups.map((g) => g.mat)); zoomIn(fresh ? 900 : 800);
 }
 /** All the mats, or just the part that is picked. */
@@ -480,11 +484,12 @@ const zoomIn = (ms = 700) => stage.look(D().view ?? [1, -1.5, 0.85], { box: near
 function show(view) {
   if ((S.view ?? 'steps') === view) return; S.view = view; if (view === 'parts') layOut(); else { laid = null; for (const i of stage.items) stage.from(i, 700); F.free = false; seek(F.t); F.shot = null; follow(true); } if (deck) deck.of = null; makePanel(true); tools(); reflect();
 }
+const NONE = [];
 /** Show one moment. It only depends on t, so scrubbing back is as good as playing on. */
 function seek(t) {
   const m = F.film; F.t = Math.max(0, Math.min(m.total, t)); const f = (F.frame = m.at(F.t)), part = f.show.length < stage.items.length, clear = f.clear ?? [], key = `${part ? f.show.join() : ''}|${clear.join()}`; if (F.shown !== key || stale()) { F.shown = key; stage.only = part ? new Set(f.show) : null; stage.ghosts = clear.length ? new Set(stage.items.map((i) => i.id).filter((id) => !clear.includes(id))) : null; stage.appear(); }
   const kind = m.scenes[f.scene].kind; if (F.place !== kind) { F.place = kind; const grid = Math.max(m.bench.w, m.bench.d), bench = { ...m.bench, minor: grid > 2500 ? 100 : grid > 900 ? 50 : 10, board: true }; stage.ground(m.z, kind === 'bed' ? [{ ...m.bed, bed: true }] : [bench]); }
-  stage.grow = f.grow; stage.strata = f.layer; stage.printing(kind === 'bed' ? 'bed' : 'bench', f.layer?.high); const by = shop.show(f), on = (q) => [...q.slice(0, 13), q[13] + by, ...q.slice(14)]; stage.slide(by); stage.frameAt(by ? Object.fromEntries(Object.entries(f.at).map(([id, q]) => [id, on(q)])) : f.at); loom.film = { wires: f.wires, ties: f.ties }; pinCard(f.card); reflect();
+  stage.grow = f.grow; stage.strata = f.layer; stage.stands(f.stands ?? NONE); stage.printing(kind === 'bed' ? 'bed' : 'bench', f.layer?.high); const by = shop.show(f), on = (q) => [...q.slice(0, 13), q[13] + by, ...q.slice(14)]; stage.slide(by); stage.frameAt(by ? Object.fromEntries(Object.entries(f.at).map(([id, q]) => [id, on(q)])) : f.at); loom.film = { wires: f.wires, ties: f.ties }; pinCard(f.card); reflect();
 }
 /** While a cable goes in: which pin goes where. */
 let carded = null; function pinCard(id) {
@@ -531,11 +536,13 @@ function makePanel(fresh) {
   const groups = []; for (const q of rest) { const kind = q[0].wires?.length ? 'wire' : 'build'; if (groups.at(-1)?.[0] === kind) groups.at(-1)[1].push(q); else groups.push([kind, [q]]); }
   const pins = () => d.wires.map((w) => `${w.label}: ${w.a.label} to ${w.b.label}, ${lengthNote(w)}\n${w.cores.map((c) => `    ${c.from} to ${c.to}`).join('\n')}`).join('\n');
   const wiring = () => [h('div', { class: 'does' }, h('button', { class: 'ink', 'aria-expanded': open.has('pins'), onclick: flip('pins') }, open.has('pins') ? 'Hide wiring list' : 'Wiring list'), h('button', { class: 'link', onclick: () => attempt(async () => { await copy(pins()); toast('Wiring list copied'); }) }, 'Copy')), open.has('pins') && h('div', { class: 'body pins' }, (d.power ?? []).map((p) => h('p', { class: p.amps && p.draw > p.amps ? 'fail' : '' }, `${fmt(p.volts, 1)} V: up to ${fmt(p.draw, 1)} A${p.amps ? ` of ${fmt(p.amps, 1)} A` : ''}`)), d.wires.map((w) => h('div', { class: 'cable', onpointerenter: () => { loom.lit = w.id; stage.draw(); }, onpointerleave: () => { loom.lit = null; stage.draw(); } }, h('b', {}, w.label), h('small', {}, `${w.a.label} to ${w.b.label}`), h('small', {}, lengthNote(w)), h('table', {}, w.cores.map((c) => h('tr', {}, h('td', {}, h('i', { style: `background:${w.sheath?.color ?? c.color}` }), c.from), h('td', {}, c.to)))))))];
-  const spools = plan.filament.map((q) => ({ item: `${q.material} filament`, count: `${fmt(q.grams, 0)} g`, note: 'If printed solid; usually less' })), buy = [...plan.shopping.map((q) => ({ ...q, count: `× ${q.count}` })), ...spools], copy = () => attempt(async () => { await copy([d.title, ...buy.map((q) => `- ${q.item}, ${q.count}`), ...(plan.tools.length ? ['', 'Tools', ...plan.tools.map((t) => `- ${t}`)] : [])].join('\n')); toast('List copied'); });
+  const propping = (m) => layout.plates.flatMap((p) => p.items).reduce((s, i) => s + (i.support && i.part.material === m ? (i.support.volume * i.part.density) / 1000 : 0), 0), spools = plan.filament.map((q) => ({ item: `${q.material} filament`, count: `${fmt(q.grams + propping(q.material), 0)} g`, note: 'If printed solid; usually less' })), buy = [...plan.shopping.map((q) => ({ ...q, count: `× ${q.count}` })), ...spools], copy = () => attempt(async () => { await copy([d.title, ...buy.map((q) => `- ${q.item}, ${q.count}`), ...(plan.tools.length ? ['', 'Tools', ...plan.tools.map((t) => `- ${t}`)] : [])].join('\n')); toast('List copied'); });
+  const standing = S.bare ? beds(d, S.state.bed).plates.some((p) => p.items.some((i) => i.support)) : layout.plates.some((p) => p.items.some((i) => i.support));
   const spoolsHow = [...new Set(printed.map((p) => p.material))].map((id) => [id, S.state.filaments[id]]).filter(([, q]) => q?.nozzle);
   const printing = [h('div', { class: 'does' }, h('span', { class: 'split' }, h('button', { class: 'ink', onclick: () => save('3mf') }, 'Download'), h('button', { class: 'ink', 'aria-label': 'Other formats', 'aria-expanded': open.has('files'), onclick: flip('files') }, icon('down'))), h('button', { class: 'link', 'aria-expanded': open.has('how'), onclick: flip('how') }, 'How to print')),
+    standing && h('label', { class: 'row', title: 'Thin walls that hold what would hang in the air. Turn them off to use your slicer’s own.' }, 'Supports', h('input', { type: 'checkbox', class: 'switch', checked: !S.bare, onchange: (e) => { S.bare = !e.target.checked; makeTab(); } })),
     open.has('files') && h('div', { class: 'does small2' }, h('button', { onclick: () => save('3mf') }, '3MF, laid out'), h('button', { onclick: () => save('stl') }, 'STL'), !shared && h('button', { onclick: () => save('step') }, 'STEP')),
-    open.has('how') && h('div', { class: 'body' }, h('p', {}, on ? `Laid out for your ${on.name}.` : `Laid out for a ${layout.printer.size.slice(0, 2).join(' × ')} mm bed.`), h('p', {}, 'Open the 3MF in your slicer and keep each part the way it lies. Look at the preview for anything that needs support.'), ...spoolsHow.map(([id, q]) => h('p', {}, `${q.label ?? id}: about ${q.nozzle} °C nozzle, ${q.bed} °C bed${q.dry ? '. Dry it first' : ''}. The label on the spool wins.`)))];
+    open.has('how') && h('div', { class: 'body' }, h('p', {}, on ? `Laid out for your ${on.name}.` : `Laid out for a ${layout.printer.size.slice(0, 2).join(' × ')} mm bed.`), h('p', {}, layout.plates.some((p) => p.items.some((i) => i.support)) ? 'Open the 3MF in your slicer and keep each part the way it lies. The supports are already in it, so leave the slicer’s own supports off, print in layers of 0.2 mm or finer with a brim so they stay put, and snap them away once the print is cool.' : S.bare && standing ? 'Open the 3MF in your slicer, keep each part the way it lies, and turn on supports there: some of these need them.' : 'Open the 3MF in your slicer and keep each part the way it lies. Nothing here needs support.'), ...spoolsHow.map(([id, q]) => h('p', {}, `${q.label ?? id}: about ${q.nozzle} °C nozzle, ${q.bed} °C bed${q.dry ? '. Dry it first' : ''}. The label on the spool wins.`)))];
   // Parts someone else makes, or that are cut from sheet: the files to send off.
   const filesFor = (m) => MAKES[m].file && h('button', { class: 'ink', onclick: () => save(shared ? 'stl' : MAKES[m].file, { make: m }) }, `${shared ? 'STL' : MAKES[m].file.toUpperCase()} file${d.parts.filter((p) => p.make === m).length > 1 ? 's' : ''}`);
   const away = ['order', 'machine', 'laser'].map((m) => [m, d.parts.filter((p) => p.make === m)]).filter(([, l]) => l.length), sent = away.map(([m, l]) => fold(`away-${m}`, `${{ order: 'Order', machine: 'Have machined', laser: 'Laser cut' }[m]}: ${l.length === 1 ? l[0].label.toLowerCase() : many(l.length, 'part')}`, l.reduce((s, p) => s + p.count, 0), [h('p', {}, MAKES[m].about), ...l.map((p) => h('p', { class: 'dark' }, `${p.count > 1 ? `${p.count} × ` : ''}${p.label}, ${p.material}${m === 'laser' && p.flat ? `, ${fmt(p.flat)} mm sheet` : ''}`)), filesFor(m)]));
@@ -571,8 +578,8 @@ function sketching(first) {
 const extras = async () => { if (shared || !S.state) return; const more = await api.get('extras'); Object.assign(S.state, more); head(); if (S.tab === 'design' && D()) quietly(() => designPanel()); sketching(); news(); };
 if (!shared) {
   live({ building: (e) => { if (e.by !== me) busy(true); }, state: (e) => { if (e?.by !== me) attempt(() => load()); }, checked: (e) => { if (!D() || S.state.turn !== e.turn || JSON.stringify(D().clashes) === JSON.stringify(e.clashes)) return; D().clashes = e.clashes; if (S.tab === 'design') quietly(() => designPanel()); }, extras: () => attempt(extras) });
-  host.addEventListener('dragover', (e) => { e.preventDefault(); host.classList.add('drop'); }); host.addEventListener('dragleave', () => host.classList.remove('drop'));
-  host.addEventListener('drop', (e) => { e.preventDefault(); host.classList.remove('drop'); const f = e.dataTransfer.files[0]; if (f) attempt(async () => { const r = await api.upload(f); if (within) noted(r); else toast(`Added ${r.file}. Tell your agent to bring it in.`, 8000); }); });
+  if (!local) { host.addEventListener('dragover', (e) => { e.preventDefault(); host.classList.add('drop'); }); host.addEventListener('dragleave', () => host.classList.remove('drop'));
+  host.addEventListener('drop', (e) => { e.preventDefault(); host.classList.remove('drop'); const f = e.dataTransfer.files[0]; if (f) attempt(async () => { const r = await api.upload(f); if (within) noted(r); else toast(`Added ${r.file}. Tell your agent to bring it in.`, 8000); }); }); }
 }
 addEventListener('keydown', (e) => {
   if (e.target.matches('input:not([type=range]), textarea, select') || e.metaKey || e.ctrlKey || e.altKey || !D()) return; if (S.tab === 'make' && S.view !== 'parts' && F.film && [' ', 'ArrowRight', 'ArrowLeft'].includes(e.key) && !e.target.matches('input')) { if (e.key === ' ' && e.target.matches('button')) return; e.preventDefault(); if (e.key === ' ') playPause(); else if (e.key === 'ArrowRight') onward(); else back(); return; } const k = e.key.toLowerCase(), design = S.tab === 'design', tool = (t) => setTool(S.tool === t ? 'turn' : t);

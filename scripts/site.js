@@ -3,8 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Project } from '../src/project.js';
 import { share } from '../src/server.js';
+import { legal } from './pages.js';
 const [, , out, address, design] = process.argv;
 if (!design) { console.error('Usage: node scripts/site.js <out folder> <address> <design folder>'); process.exit(1); }
+const who = JSON.parse(fs.readFileSync('site/publisher.json', 'utf8')), missing = ['name', 'address', 'email'].filter((k) => !who[k]);
+if (missing.length) { console.error(`The privacy, terms and help pages say who runs Makeathing. Fill in ${missing.join(', ')} in site/publisher.json first.`); process.exit(1); }
 if (fs.existsSync(out) && fs.readdirSync(out).length) { console.error(`${out} is not empty.`); process.exit(1); }
 const base = address.replace(/\/*$/, '/'), pages = ['index.html', 'play/index.html'], used = new Set();
 fs.mkdirSync(path.join(out, 'play'), { recursive: true }); fs.mkdirSync(path.join(out, 'media'));
@@ -16,12 +19,13 @@ for (const f of pages) {
 }
 for (const id of ['design', 'try', 'make']) for (const e of ['mp4', 'jpg']) used.add(`patch-${id}.${e}`); // the page's script names these
 for (const m of used) fs.copyFileSync(path.join('site/media', m), path.join(out, 'media', m));
+for (const [name, html] of Object.entries(legal(who, base))) { fs.mkdirSync(path.join(out, name)); fs.writeFileSync(path.join(out, name, 'index.html'), html); }
 // For agents: plain text and Markdown of the same things.
 const text = (f) => fs.readFileSync(f, 'utf8').replaceAll('{base}', base), write = (f, t) => fs.writeFileSync(path.join(out, f), t), skill = text('skill/SKILL.md');
 write('llms.txt', text('site/llms.txt')); write('index.md', text('site/index.md')); write('SKILL.md', skill); write('404.html', text('site/404.html'));
 write('llms-full.txt', [text('site/llms.txt'), text('site/index.md'), skill.replace(/^---[\s\S]*?---\n/, '')].join('\n\n---\n\n'));
 write('robots.txt', `# People, search engines and AI agents are all welcome. Agents: start at ${base}llms.txt\nUser-agent: *\nAllow: /\n\nSitemap: ${base}sitemap.xml\n`);
-write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'play/'].map((p) => `<url><loc>${base}${p}</loc></url>`).join('')}</urlset>\n`);
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'play/', 'privacy/', 'terms/', 'support/'].map((p) => `<url><loc>${base}${p}</loc></url>`).join('')}</urlset>\n`);
 if (!/\.github\.io$/.test(new URL(base).host)) write('CNAME', new URL(base).host);
 write('.nojekyll', '');
 const page = await share(new Project(path.resolve(design)));

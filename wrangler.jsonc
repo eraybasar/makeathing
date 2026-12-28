@@ -1,0 +1,20 @@
+// The hosted server on Cloudflare. `npm run cloud` builds it, `npm run cloud:try` runs it here, `npm run cloud:deploy` puts it live.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "makeathing-mcp",
+  "main": "cloud/server/worker.js",
+  "no_bundle": true,
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "mcp.makeathing.ai", "custom_domain": true }],
+  // OpenAI derives the viewer's address from the server's, so this never changes once listed.
+  "vars": { "ORIGIN": "https://mcp.makeathing.ai", "OPENAI_APPS_CHALLENGE": "" },
+  "assets": { "directory": "cloud/files", "binding": "ASSETS" },
+  "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "Store" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "8787", "simple": { "limit": 60, "period": 60 } }],
+  // Errors only. A log line for every call would hold people's addresses, and we say we keep none.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
+}

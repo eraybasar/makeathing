@@ -45,6 +45,10 @@
   },
   "scripts": {
     "build": "node scripts/bundle.js",
+    "cloud": "npm run build && node scripts/cloud.js",
+    "cloud:try": "npm run cloud && wrangler dev --var ORIGIN:http://localhost:8788 --port 8788",
+    "cloud:deploy": "npm run cloud && wrangler deploy",
+    "chatgpt": "node scripts/chatgpt.js",
     "test": "node --test test/*.test.js",
     "prepublishOnly": "npm run build && npm test"
   },
@@ -57,7 +61,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.2.0",
     "esbuild": "^0.28.2",
-    "three": "^0.188.0"
+    "three": "^0.188.0",
+    "wrangler": "^4.177.0"
   }
 }

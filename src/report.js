@@ -2,6 +2,7 @@
 import { heat, scaleTop } from './codec.js';
 import { picture } from './raster.js';
 import { lengthNote } from './wiring.js';
+import { told } from './lint.js';
 import { FILAMENTS, NEEDS, suited, usable, recommend } from './printers.js';
 const n = (v, d = 1) => (Number.isFinite(v) ? +v.toFixed(d) : 'over 100');
 const at = (p) => p.map((v) => n(v, 0)).join(', ');
@@ -35,6 +36,7 @@ export function built(d, setup) {
   if (d.parts.some((p) => p.make === 'print')) { if (!setup) lines.push(ASK); else if (setup.printer) lines.push(`For the ${setup.printer.name}${setup.filament ? ` with ${setup.filament}` : ', filament not decided'}.${setup.filament && d.parts.some((p) => p.make === 'print' && p.material !== setup.filament) ? ` They chose ${setup.filament}, but these are in something else: ${d.parts.filter((p) => p.make === 'print' && p.material !== setup.filament).map((p) => `${p.id} (${p.material})`).join(', ')}. Tell them if that is on purpose.` : ''}`); }
   if (d.joints.length) lines.push(`Joints: ${d.joints.map((j) => `${j.id} (${j.type}${j.range ? ` ${j.range.join(' to ')}` : ''}${j.follows ? `, follows ${j.follows.joint} x${j.follows.ratio ?? 1}` : ''})`).join(', ')}.`);
   if (d.wires?.length) { lines.push(`Cables: ${d.wires.length}, drawn in the picture and followed as joints move.`); for (const w of d.wires) lines.push(`- ${w.id}: ${w.a.label} to ${w.b.label}, ${lengthNote(w)}; ${w.cores.map((c) => `${c.from} to ${c.to}`).join(', ')}${w.crosses.length ? `; crosses ${w.crosses.join(', ')}` : ''}`); for (const p of d.power) lines.push(`Power: ${p.from} gives ${p.volts} V${p.amps ? `, ${p.amps} A` : ''}; ${p.feeds.join(', ')} can draw ${p.draw} A together.`); if (d.parts.some((p) => p.nominal)) lines.push('Sizes of bought electronics are typical ones and differ between sellers: tell them to measure theirs before printing.'); }
+  for (const f of d.flaws ?? []) lines.push(`BROKEN: ${told(f.part, f)}`);
   for (const c of d.clashes) lines.push(c.unknown ? `UNKNOWN: could not compare ${c.a} with ${c.b}.` : `CLASH: ${c.a} and ${c.b} share ${n(c.volume, 0)} mm3.`);
   for (const w of d.warnings) lines.push(`WARNING: ${w}`);
   lines.push(d.stability.tip ? `Standing on its lowest points, it tips past ${n(d.stability.tip, 0)} degrees.` : 'It cannot stand by itself on its lowest points.');
@@ -43,9 +45,11 @@ export function built(d, setup) {
 }
 export function checked(d) {
   const l = [];
+  for (const f of d.flaws ?? []) l.push(`BROKEN: ${told(f.part, f)}`);
   for (const c of d.clashes) l.push(c.unknown ? `UNKNOWN: could not compare ${c.a} with ${c.b}.` : `CLASH at rest: ${c.a} and ${c.b} share ${n(c.volume, 0)} mm3.`);
   for (const c of d.swept) l.push(`CLASH in motion: with ${c.joint} near ${n(c.value, 0)}, ${c.a} and ${c.b} share ${n(c.volume, 0)} mm3.`);
-  for (const [id, r] of Object.entries(d.print)) l.push(`Print ${id}: ${r.size.map((v) => n(v)).join(' x ')} mm on the bed, ${n(r.contact / 100)} cm2 of contact. ${r.notes.length ? r.notes.join('; ') : 'No concerns found'}.`);
+  for (const [id, r] of Object.entries(d.print)) l.push(`Print ${id}: ${r.size.map((v) => n(v)).join(' x ')} mm on the bed, ${n(r.contact / 100)} cm2 of contact. ${r.notes.map((q) => q[0].toUpperCase() + q.slice(1)).join('. ')}.`);
+  if (!(d.flaws ?? []).length) l.push('Every part is a sound, closed solid.');
   for (const w of d.warnings) l.push(`WARNING: ${w}`);
   return l.length ? `${l.join('\n')}\nChecked against ${d.printer.name}. Joints were tried at seven positions, one at a time.` : 'No clashes found.';
 }

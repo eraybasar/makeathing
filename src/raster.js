@@ -9,7 +9,8 @@ export const VIEWS = {
   iso: [[1, -1.3, 0.8], [0, 0, 1]], back: [[0, 1, 0], [0, 0, 1]], front: [[0, -1, 0], [0, 0, 1]], left: [[-1, 0, 0], [0, 0, 1]], right: [[1, 0, 0], [0, 0, 1]], top: [[0, 0, 1], [0, 1, 0]], bottom: [[0, 0, -1], [0, 1, 0]], isoback: [[-1, 1.3, 0.8], [0, 0, 1]], under: [[1, -1.3, -0.8], [0, 0, 1]],
 };
 
-export function picture(design, { views = ['iso', 'front', 'right', 'top'], only, section, explode = 0, joints = {}, size = 520 } = {}) {
+export function picture(design, { views = ['iso', 'front', 'right', 'top'], only, section, explode = 0, joints = {}, size = 520, plain = false } = {}) {
+  if (plain) size *= 1.25; // twice as fine as asked, and no words: shrunk at the end, on nothing
   const cols = views.length > 1 ? 2 : 1, rows = Math.ceil(views.length / cols), S = views.length > 1 ? size : Math.round(size * 1.6), W = cols * S, H = rows * S;
   const rgb = new Uint8Array(W * H * 3).fill(244), depth = new Float32Array(W * H).fill(-Infinity);
   const at = pose(design, joints), shown = design.instances.filter((i) => !only?.length || only.includes(i.id) || only.includes(i.part));
@@ -57,19 +58,25 @@ export function picture(design, { views = ['iso', 'front', 'right', 'top'], only
       const wa = apply(m, part.edges.subarray(i, i + 3)), wb = apply(m, part.edges.subarray(i + 3, i + 6)), a = project(wa), b = project(wb), n = Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]))));
       for (let s = 0; s <= n; s++) { const f = s / n, x = Math.round(a[0] + (b[0] - a[0]) * f), y = Math.round(a[1] + (b[1] - a[1]) * f); if (x < X || x >= X + S || y < Y || y >= Y + S) continue; if (a[2] + (b[2] - a[2]) * f + eps < depth[y * W + x] || (cut && gone(wa.map((k, j) => k + (wb[j] - k) * f)))) continue; put(x, y, [38, 46, 50]); }
     }
+    if (plain) return;
     text(Array.isArray(name) ? name.join(',') : name, X + 14, Y + 14, 3);
     const w = [0, 1, 2].map((k) => (all.hi[k] - all.lo[k]).toFixed(1));
     text(name === 'top' || name === 'bottom' ? `X ${w[0]}  Y ${w[1]}` : name === 'front' || name === 'back' ? `X ${w[0]}  Z ${w[2]}` : name === 'left' || name === 'right' ? `Y ${w[1]}  Z ${w[2]}` : `${w.join(' X ')} MM`, X + 14, Y + S - 26, 2);
     for (let i = 0; i < S; i++) { put(X + S - 1, Y + i, [205, 210, 208]); put(X + i, Y + S - 1, [205, 210, 208]); }
   });
-  return png(rgb, W, H);
+  if (plain) return small(rgb, depth, W, H); return png(rgb, W, H);
 }
 
 const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
-function png(rgb, w, h) {
-  const raw = Buffer.alloc((w * 3 + 1) * h);
-  for (let y = 0; y < h; y++) Buffer.from(rgb.buffer, y * w * 3, w * 3).copy(raw, y * (w * 3 + 1) + 1);
+/** Half the size, smooth, and see-through where nothing is. */
+function small(rgb, depth, W, H) {
+  const w = W >> 1, h = H >> 1, out = new Uint8Array(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let n = 0; const c = [0, 0, 0]; for (const o of [0, 1, W, W + 1]) { const q = y * 2 * W + x * 2 + o; if (depth[q] > -Infinity) { n++; for (let k = 0; k < 3; k++) c[k] += rgb[q * 3 + k]; } } if (n) out.set([...c.map((v) => v / n), (n * 255) / 4], (y * w + x) * 4); }
+  return png(out, w, h, 4);
+}
+function png(rgb, w, h, by = 3) {
+  const raw = Buffer.alloc((w * by + 1) * h);
+  for (let y = 0; y < h; y++) Buffer.from(rgb.buffer, y * w * by, w * by).copy(raw, y * (w * by + 1) + 1);
   const chunk = (type, data) => { const b = Buffer.concat([Buffer.from(type), data]); let c = 0xffffffff; for (const v of b) c = CRC[(c ^ v) & 255] ^ (c >>> 8); const o = Buffer.alloc(b.length + 8); o.writeUInt32BE(data.length); b.copy(o, 4); o.writeUInt32BE((c ^ 0xffffffff) >>> 0, b.length + 4); return o; };
-  const head = Buffer.alloc(13); head.writeUInt32BE(w); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2;
+  const head = Buffer.alloc(13); head.writeUInt32BE(w); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = by === 4 ? 6 : 2;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }

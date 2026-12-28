@@ -5,6 +5,7 @@ const SERVOS = {
   MG90S: { name: 'MG90S metal-gear micro servo', w: 12.2, l: 22.8, back: 16.7, case: 22.7, flange: [18.5, 2.5], ears: 32.1, holes: [27.8, 0], hole: 2, boss: [11.6, 28.4], shaft: [4.8, 32], horn: [31, 1.5], lead: 250, amps: 0.8, volts: [4.8, 6], grams: 13.4, color: '#39434a', out: 4 },
   MG996R: { name: 'MG996R standard servo', w: 19.7, l: 40.7, back: 30.4, case: 36.6, flange: [26.6, 2.5], ears: 54, holes: [49.5, 10], hole: 4.4, boss: [14, 38.6], shaft: [5.9, 42.4], horn: [41, 2.2], lead: 300, amps: 2.5, volts: [4.8, 7.2], grams: 55, color: '#2b3033', out: 6 },
 };
+const NUTS = { 2: [4, 1.6, 1.2], 2.5: [5, 2, 1.6], 3: [5.5, 2.4, 1.8], 4: [7, 3.2, 2.2], 5: [8, 4.7, 2.7], 6: [10, 5.2, 3.2], 8: [13, 6.8, 4] }; // across the flats, height of a hex one, of a square one
 const V = { name: 'Electronics', density: 1.5, E: 3000, nu: 0.35, strength: 40, color: '#2b3133' };
 
 export function electronics(R, k) {
@@ -77,6 +78,20 @@ export function electronics(R, k) {
     /** Standing capacitor that steadies the supply when servos start. Its own legs reach the terminal. */
     capacitor: ({ diameter = 10, height = 20, value = '1000 µF, 10 V or more' } = {}) => ({ shape: k.cylinder(diameter, height).chamfer(0.6), make: 'buy', buy: `Electrolytic capacitor, ${value}`, label: 'Capacitor', color: '#3a4a6b', material: 'Generic', nominal: true, ports: { legs: { at: [0, 0, 0], out: [0, 0, -1], across: [1, 0, 0], pins: ['+', '-'], plug: 'none', label: 'legs' } } }),
     /** Screw with its head on z = 0 and its shank down. size: 'M3x10'. */
-    screw(size = 'M3x10', { comesWith, tapping = false, bites = tapping } = {}) { const m = /^M?(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/i.exec(size); if (!m) throw new Error(`k.screw takes a size such as 'M3x10', not "${size}".`); const d = +m[1], l = +m[2], head = d * 1.9, high = d * 0.65; return { shape: k.cylinder(head, high).chamfer(high * 0.3, (e) => e.inPlane('XY', high)).fuse(k.cylinder(d * 0.94, l, { at: [0, 0, -l] })).cut(k.box(head * 0.6, d * 0.24, high, { at: [0, 0, high * 0.45] })).cut(k.box(d * 0.24, head * 0.6, high, { at: [0, 0, high * 0.45] })), make: 'buy', buy: `${tapping ? 'Self-tapping screw' : 'Screw'}, ${d} x ${l} mm, cross head`, comesWith, bites, label: `${d} x ${l} screw`, color: '#b4bcc0', material: 'Steel' }; },
+    screw(size = 'M3x10', { comesWith, tapping = false, bites = tapping } = {}) { const m = /^M?(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/i.exec(size); if (!m) throw new Error(`k.screw takes a size such as 'M3x10', not "${size}".`); const d = +m[1], l = +m[2], head = d * 1.9, high = d * 0.65; return { shape: k.cylinder(head, high).chamfer(high * 0.3, (e) => e.inPlane('XY', high)).fuse(k.cylinder(d * 0.94, l, { at: [0, 0, -l] })).cut(k.box(head * 0.6, d * 0.24, high, { at: [0, 0, high * 0.45] })).cut(k.box(d * 0.24, head * 0.6, high, { at: [0, 0, high * 0.45] })), make: 'buy', buy: `${tapping ? 'Self-tapping screw' : 'Screw'}, ${d} x ${l} mm, cross head`, comesWith, bites, shank: { d, l }, label: `${d} x ${l} screw`, color: '#b4bcc0', material: 'Steel',
+      /** Cut from the part under the head: the shank slides through. room: how deep the head sinks in. */
+      through: ({ room = 0 } = {}) => { const t = k.cylinder(d + 0.4, l + 2, { at: [0, 0, -l - 1] }); return room ? t.fuse(k.cylinder(head + 0.8, room + 0.1)) : t; },
+      /** Cut from the part it bites into, a little deeper than it reaches. */
+      grip: () => k.cylinder(d * 0.85, l + 1.1, { at: [0, 0, -l - 1] }) }; },
+    /** Nut standing on z = 0. Hex, or square. */
+    nut(size = 'M3', { square = false } = {}) { const n = NUTS[/^M?(\d+(?:\.\d+)?)$/i.exec(size)?.[1]]; if (!n) throw new Error(`k.nut knows ${Object.keys(NUTS).map((q) => `M${q}`).join(', ')}, not "${size}".`); const d = parseFloat(String(size).replace(/^M/i, '')), [wide, hex, flat] = n, high = square ? flat : hex, form = (w, sq) => (sq ? R.drawRectangle(w, w) : R.drawPolysides(w / Math.sqrt(3), 6)).sketchOnPlane('XY');
+      return { shape: form(wide, square).extrude(high).cut(k.cylinder(d, high + 2, { at: [0, 0, -1] })), make: 'buy', buy: `${square ? 'Square' : 'Hex'} nut, M${d}`, label: `M${d} nut`, color: '#b4bcc0', material: 'Steel', drive: { at: [0, 0, high], out: [0, 0, 1] },
+        /** Its seat, open at the top: cut it where the nut sits. any: takes a hex or a square one, and neither can turn. */
+        pocket: ({ depth = high + 0.3, any = false, gap = 0.3 } = {}) => (any ? form(wide + gap, true).extrude(Math.max(depth, hex + 0.3)).fuse(form(wide + gap, false).extrude(Math.max(depth, hex + 0.3))) : form(wide + gap, square).extrude(depth)) }; },
+    /** Brass insert melted into a print, its rim on z = 0, body below. hole and length come from its own data sheet. */
+    insert({ size = 'M3', hole, length } = {}) { const d = parseFloat(String(size).replace(/^M/i, '')); if (!(hole > d && length > 0)) throw new Error("k.insert needs { size: 'M3', hole, length }: the hole and length on its data sheet. They differ between makers, so ask which one they have.");
+      return { shape: k.tube(hole, d, length, { at: [0, 0, -length] }), make: 'buy', buy: `Heat-set insert, M${d} x ${length} mm, for a ${hole} mm hole`, label: `M${d} insert`, color: '#c9a24a', material: 'Brass', wall: 1.6,
+        /** Cut this for it. beyond: how much further a long screw may reach. */
+        pocket: ({ beyond = 0 } = {}) => { const t = k.cylinder(hole, length + 0.6, { at: [0, 0, -length - 0.5] }).fuse(k.lathe([[0, 0.1], [hole / 2 + 0.6, 0.1], [hole / 2, -0.5], [0, -0.5]])); return beyond ? t.fuse(k.cylinder(d + 0.4, beyond + 0.6, { at: [0, 0, -length - 0.5 - beyond] })) : t; } }; },
   };
 }

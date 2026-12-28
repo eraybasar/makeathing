@@ -143,7 +143,7 @@ const STEPS: readonly Spec[] = [
 	{
 		step: "check",
 		reads: true,
-		about: "Slower checks: clashes at rest and through each joint, print orientation, overhangs, thin walls, bed fit.",
+		about: "Slower checks: clashes at rest and through each joint, broken geometry, how each part lies on the bed, supports, thin walls, bed fit.",
 		takes: { printer: opt(str({ max: 100 })) },
 	},
 	{

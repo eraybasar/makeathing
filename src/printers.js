@@ -70,3 +70,17 @@ export function recommend({ needs = [], size, printer, extras = [] } = {}) {
   const share = on.length ? [0, 1, 2].map((k) => Math.min(...on.map((q) => q.size[k]))) : null;
   return { best, others: list.slice(1, 4), envelope: share, count: on.length };
 }
+
+/** What they will print with after a change, checked. Give what changed; the rest stays. */
+export function settle(old, change) {
+  const s = { printer: null, any: false, filament: null, extras: [], needs: [], printing: true, ...old };
+  if (change.printing === false) return { ...s, printing: false }; s.printing = true;
+  if (change.extras) { for (const e of change.extras) if (!EXTRAS[e]) throw new Error(`Unknown extra "${e}". Use ${Object.keys(EXTRAS).join(', ')}.`); s.extras = [...new Set(change.extras)]; }
+  if (change.needs) { for (const n of change.needs) if (!NEEDS[n]) throw new Error(`Unknown need "${n}". Use ${Object.keys(NEEDS).join(', ')}.`); s.needs = [...new Set(change.needs)]; }
+  if (change.printer) { const any = change.printer === 'any', next = any ? null : typeof change.printer === 'object' ? ownPrinter(change.printer) : findPrinter(change.printer); if (next && next.name !== s.printer?.name && !change.extras) s.extras = []; s.any = any; s.printer = next; }
+  if (change.filament) {
+    const id = change.filament === 'undecided' ? null : Object.keys(FILAMENTS).find((k) => [k, FILAMENTS[k].label].some((n) => n.toLowerCase() === String(change.filament).toLowerCase())); if (id === undefined) throw new Error(`Unknown filament "${change.filament}". Use ${Object.keys(FILAMENTS).join(', ')} or undecided.`);
+    if (id && s.printer) { const r = suited(s.printer, id, s.extras); if (!r.ok) throw new Error(`The ${s.printer.name} cannot use ${id}: ${r.why}. It can use ${usable(s.printer, s.extras).join(', ')}.`); } s.filament = id;
+  } else if (s.filament && s.printer && !suited(s.printer, s.filament, s.extras).ok) s.filament = null; // the new printer cannot take it: open again
+  return s;
+}
