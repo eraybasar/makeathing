@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, existsSync, readFileSync, realpathSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync, existsSync, readFileSync, realpathSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -116,4 +117,11 @@ test('a design from when this was called Partwright keeps its values', async () 
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'), { Project } = await import('../src/project.js');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'makeathing-old-')); fs.mkdirSync(path.join(dir, '.partwright')); fs.writeFileSync(path.join(dir, '.partwright', 'values.json'), '{"wide":7}');
   const p = new Project(dir); assert.equal(fs.readFileSync(path.join(p.home, 'values.json'), 'utf8'), '{"wide":7}'); assert.equal(path.basename(p.home), '.makeathing'); assert.ok(!fs.existsSync(path.join(dir, '.partwright')));
+});
+
+test('new starts from an example, and says which there are', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'makeathing-from-')), cli = (...a) => spawnSync(process.execPath, [path.resolve('bin/makeathing.js'), 'new', path.join(dir, 'a'), ...a], { encoding: 'utf8' });
+  const no = cli('--from', '../src'); assert.equal(no.status, 1); assert.match(no.stderr, /windmill/); assert.equal(existsSync(path.join(dir, 'a', 'design.mjs')), false);
+  assert.equal(cli('--from', 'windmill').status, 0); assert.equal(readFileSync(path.join(dir, 'a', 'design.mjs'), 'utf8'), readFileSync('examples/windmill/design.mjs', 'utf8'));
+  rmSync(dir, { recursive: true, force: true });
 });

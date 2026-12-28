@@ -4,6 +4,29 @@
   "description": "Design, test and make physical objects with any coding agent. An open source take on Claude 3D Builds, for every harness.",
   "type": "module",
   "license": "MIT",
+  "homepage": "https://makeathing.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eraybasar/makeathing.git"
+  },
+  "bugs": "https://github.com/eraybasar/makeathing/issues",
+  "keywords": [
+    "cad",
+    "3d-printing",
+    "parametric-cad",
+    "text-to-cad",
+    "mcp",
+    "mcp-server",
+    "ai-agents",
+    "claude-code",
+    "codex",
+    "step",
+    "stl",
+    "3mf",
+    "electronics",
+    "laser-cutting",
+    "maker"
+  ],
   "bin": {
     "makeathing": "bin/makeathing.js"
   },

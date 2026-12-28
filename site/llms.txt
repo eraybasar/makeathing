@@ -6,27 +6,25 @@ Use it when someone wants to 3D print, laser cut, build or change an object: an 
 
 ## Set it up
 
-Needs Node 22.13 or later and git. It is not on npm yet: install it from the repository, and do not run `npx makeathing`.
+Needs Node 22.13 or later.
 
 ```bash
-git clone https://github.com/eraybasar/makeathing
-cd makeathing
-npm install && npm run build && npm link
+npm install -g makeathing
 ```
 
-Then connect it in the way your harness takes. Tell the person before you change their settings.
+That gives you the `makeathing` command. Then connect it in the way your harness takes. Tell the person before you change their settings.
 
-- Claude Code: `claude mcp add makeathing -- makeathing mcp`
-- Codex: `codex mcp add makeathing -- makeathing mcp`
-- Claude Desktop, Cursor, VS Code, Gemini CLI, OpenCode, Zed and other MCP apps: run the command `makeathing` with the argument `mcp`, over stdio
+- Claude Code: `claude mcp add makeathing -- npx -y makeathing mcp`
+- Codex: `codex mcp add makeathing -- npx -y makeathing mcp`
+- Claude Desktop, Cursor, VS Code, Gemini CLI, OpenCode, Zed and other MCP apps: run the command `npx` with the arguments `-y makeathing mcp`, over stdio
 - An agent with a shell and skills: `makeathing skill --to ~/.claude/skills`, or the folder your skills live in
 - An agent with only a shell: run `makeathing guide` and follow it
-- Pi Roam: `pi-roam plugin install ./plugins/pi-roam`
+- Pi Roam: clone the repository, run `npm install && npm run build` in it, then `pi-roam plugin install ./plugins/pi-roam`
 
 ## Use it
 
 1. Ask which printer and filament the person has, before designing anything.
-2. `makeathing new <folder>`, then `makeathing serve <folder>`, and give them the viewer link.
+2. `makeathing new <folder>` (add `--from windmill` to start from an example), then `makeathing serve <folder>`, and give them the viewer link.
 3. Write `design.mjs`, run `makeathing build <folder>` and look at the picture. Fix every CLASH and WARNING, then run `makeathing check <folder>`.
 4. `makeathing export <folder> --format 3mf` writes the files.
 

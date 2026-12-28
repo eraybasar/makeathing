@@ -9,4 +9,4 @@
 | fflate | MIT | Zip for 3MF, npm dependency and bundled in `dist/app.js` |
 | @modelcontextprotocol/sdk, zod | MIT | MCP server, npm dependencies |
 
-`dist/app.js`, and any page made with "Page to share", contains the bundled packages above. OpenCascade is never part of a shared page.
+`dist/LICENSES.txt` holds their licence texts. `dist/app.js`, and any page made with "Page to share", contains the bundled packages above. OpenCascade is never part of a shared page.

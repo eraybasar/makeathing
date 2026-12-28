@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { writeFileSync, readFileSync, mkdirSync, cpSync, existsSync } from 'node:fs';
+import { writeFileSync, readFileSync, mkdirSync, cpSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { Project } from '../src/project.js';
 import * as say from '../src/report.js';
 
+const shelf = new URL('../examples/', import.meta.url), examples = readdirSync(shelf, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
 const HELP = `makeathing <command> [folder]    (folder defaults to here)
 
-  new               start a design
+  new               start a design                       --from windmill (or another example: ${examples.join(', ')})
   serve             open the live viewer                 --port 4870
   setup             what they will print with           --printer a1 (or any) --filament petg (or undecided) --extras enclosure,hardened --needs sun,tough --not-printing
   sketch            show a rough idea at once           --text "box ..." or --file idea.txt --doing "Fitting the drawer" --part drawer --clear
@@ -27,14 +28,14 @@ const HELP = `makeathing <command> [folder]    (folder defaults to here)
   skill             install the agent skill              --to ~/.claude/skills (or .agents/skills)
   mcp               run as an MCP server over stdio`;
 
-const { values: o, positionals: [command, folder = '.'] } = parseArgs({ allowPositionals: true, options: Object.fromEntries(['port', 'views', 'only', 'section', 'explode', 'pose', 'picture', 'printer', 'scene', 'test', 'cells', 'format', 'part', 'out', 'title', 'reason', 'n', 'wait', 'done', 'reply', 'text', 'to', 'filament', 'extras', 'needs', 'file', 'doing'].map((k) => [k, { type: 'string' }]).concat([['help', { type: 'boolean', short: 'h' }], ['version', { type: 'boolean', short: 'v' }], ['json', { type: 'boolean' }], ['not-printing', { type: 'boolean' }], ['clear', { type: 'boolean' }]])) });
+const { values: o, positionals: [command, folder = '.'] } = parseArgs({ allowPositionals: true, options: Object.fromEntries(['port', 'views', 'only', 'section', 'explode', 'pose', 'picture', 'printer', 'scene', 'test', 'cells', 'format', 'part', 'out', 'title', 'reason', 'n', 'wait', 'done', 'reply', 'text', 'to', 'filament', 'extras', 'needs', 'file', 'doing', 'from'].map((k) => [k, { type: 'string' }]).concat([['help', { type: 'boolean', short: 'h' }], ['version', { type: 'boolean', short: 'v' }], ['json', { type: 'boolean' }], ['not-printing', { type: 'boolean' }], ['clear', { type: 'boolean' }]])) });
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version;
 const split = (v) => v?.split(',').map((s) => s.trim()).filter(Boolean), project = new Project(folder);
 const slim = (d) => JSON.stringify(d, (k, v) => (['mesh', 'edges', 'field'].includes(k) ? undefined : v), 1);
 const draw = (buffer, name) => { const to = path.resolve(o.picture ?? project.file(name)); mkdirSync(path.dirname(to), { recursive: true }); writeFileSync(to, buffer); return `Picture: ${to}`; };
 
 const commands = {
-  async new() { project.create(); return `Started ${path.join(project.dir, 'design.mjs')}\nNext: makeathing serve ${folder}\n\n${say.setUp(project.setup, { usual: Project.usual() })}`; },
+  async new() { if (o.from != null && !examples.includes(o.from)) throw new Error(`No example called "${o.from}". There are: ${examples.join(', ')}.`); project.create(o.from != null ? readFileSync(new URL(`${o.from}/design.mjs`, shelf), 'utf8') : undefined); return `Started ${path.join(project.dir, 'design.mjs')}\nNext: makeathing serve ${folder}\n\n${say.setUp(project.setup, { usual: Project.usual() })}`; },
   async setup() { const c = { ...(o.printer && { printer: o.printer }), ...(o.filament && { filament: o.filament }), ...(o.extras != null && { extras: split(o.extras) }), ...(o.needs != null && { needs: split(o.needs) }), ...(o['not-printing'] && { printing: false }) }; if (Object.keys(c).length) project.setUp(c); const { largest } = await import('../src/mcp.js'); return say.setUp(project.setup, { usual: Project.usual(), size: project.setup?.any ? await largest(project) : undefined }); },
   async sketch() { if (o.clear) { project.clearSketch(); return 'Sketch cleared.'; } const s = project.sketch({ text: o.file ? readFileSync(o.file, 'utf8') : o.text, doing: o.doing, part: o.part }); return `Showing ${s.shapes.length} shapes${s.doing ? `: ${s.doing}` : ''}.`; },
   async serve() { const { serve } = await import('../src/server.js'), s = await serve(project, { port: +(o.port ?? 4870) }); if (!s.reused) { const stop = () => { s.close(); process.exit(0); }; process.on('SIGINT', stop); process.on('SIGTERM', stop); } return `Viewer: ${s.url}${s.reused ? ' (already running)' : ''}`; },

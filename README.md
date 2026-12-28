@@ -4,7 +4,7 @@
 
 **Design, test and make physical objects with any coding agent.**
 
-![A see-through bobblehead in Makeathing, going through Design, Try it and Make](site/media/patch-stages.gif)
+![A see-through bobblehead in Makeathing, going through Design, Try it and Make](https://raw.githubusercontent.com/eraybasar/makeathing/main/site/media/patch-stages.gif)
 
 [Claude 3D Builds](https://claude.com/blog/claude-3d-builds) showed how good this can be: say what you want, watch it take shape, try it, then make it for real. It lives inside Claude. Makeathing is an open source take on that idea, built to bring it to every other harness, so any agent can do it, whichever platform it runs on.
 
@@ -16,7 +16,7 @@ Your agent writes one small file. Makeathing turns it into exact solids, shows t
 
 | Design | Try it | Make |
 |---|---|---|
-| ![The bobblehead in Design, with its wires showing through](site/media/patch-pi-design.webp) | ![The bobblehead glowing in a playroom at dusk](site/media/patch-pi-try.webp) | ![The bobblehead's ears being glued on](site/media/patch-pi-make.webp) |
+| ![The bobblehead in Design, with its wires showing through](https://raw.githubusercontent.com/eraybasar/makeathing/main/site/media/patch-pi-design.webp) | ![The bobblehead glowing in a playroom at dusk](https://raw.githubusercontent.com/eraybasar/makeathing/main/site/media/patch-pi-try.webp) | ![The bobblehead's ears being glued on](https://raw.githubusercontent.com/eraybasar/makeathing/main/site/media/patch-pi-make.webp) |
 | Exact parts, live sliders, joints you can drag | Real physics, in a real place | Printing, wiring and assembly, step by step |
 
 ### Start with your printer
@@ -25,46 +25,52 @@ The agent asks which printer and filament you have before it designs. Only filam
 
 ### Take it apart
 
-![The bobblehead coming apart and going back together](site/media/patch-explode.gif)
+![The bobblehead coming apart and going back together](https://raw.githubusercontent.com/eraybasar/makeathing/main/site/media/patch-explode.gif)
 
 Exploded views follow how the parts really come apart. Select one or more parts to zoom, hide, isolate, or give them another material or colour; weights, stress tests and exports follow. Or have a part made another way: ordered from a print service, machined, or laser cut if it is flat.
 
 ### Look inside
 
-![A section cut moving through the bobblehead, showing its spring, lights and wires](site/media/patch-section.gif)
+![A section cut moving through the bobblehead, showing its spring, lights and wires](https://raw.githubusercontent.com/eraybasar/makeathing/main/site/media/patch-section.gif)
 
 Section cuts are solid, and the removed half stays as a ghost. Measure between any two points. Click or circle a spot and say what to change: your agent gets the part, the exact point and a marked picture.
 
 ### Try it before you print it
 
-![The bobblehead nodding while the room goes dark and it glows from inside](site/media/patch-try.gif)
+![The bobblehead nodding while the room goes dark and it glows from inside](https://raw.githubusercontent.com/eraybasar/makeathing/main/site/media/patch-try.gif)
 
 Play with the object under real physics in a place that suits it: a toy in the playroom, a machine on the workbench, a pen holder on a desk. Press the labels on its parts, or drag anything. Lights light up, joints hold or swing. Stress test a part. Find clashes, thin walls and overhangs.
 
 ### Follow the build
 
-![The top of the head going on, then the last screw going in](site/media/patch-build.gif)
+![The top of the head going on, then the last screw going in](https://raw.githubusercontent.com/eraybasar/makeathing/main/site/media/patch-build.gif)
 
 The build plays as a film you can pause, scrub and step through: beds print layer by layer, glue goes where parts touch, then each part is pressed, screwed or slid home. With it come 3MF files laid out for your printer, STEP, STL, DXF and SVG, cut lists and shopping lists. Or one HTML file to send to a friend.
 
 ### Wire it up
 
-![The bobblehead's head lights being connected, one wire at a time](site/media/patch-wires.gif)
+![The bobblehead's head lights being connected, one wire at a time](https://raw.githubusercontent.com/eraybasar/makeathing/main/site/media/patch-wires.gif)
 
-Servos, boards, sockets, LEDs and switches with real ports, and every cable between them: long enough for each moving joint, and checked for missing connections, power, voltage, ground and walls in the way. Make shows which pin goes where, and the tool in your hand. For one with motors and a controller, see `examples/robot-arm`.
+Servos, boards, sockets, LEDs and switches with real ports, and every cable between them: long enough for each moving joint, and checked for missing connections, power, voltage, ground and walls in the way. Make shows which pin goes where, and the tool in your hand. For one with motors and a controller, try the `robot-arm` example.
 
 ## In your agent
 
-![Pi Roam: a chat asking for a cable clip on the left, the finished clip on the right](site/media/pi-roam.webp)
+![Pi Roam: a chat asking for a cable clip on the left, the finished clip on the right](https://raw.githubusercontent.com/eraybasar/makeathing/main/site/media/pi-roam.webp)
 
-This is the [Pi Roam plugin](plugins/pi-roam/README.md): the design opens live beside the chat. In other harnesses it opens in your browser, and the agent works on the same files.
+This is the [Pi Roam plugin](https://github.com/eraybasar/makeathing/tree/main/plugins/pi-roam): the design opens live beside the chat. In other harnesses it opens in your browser, and the agent works on the same files.
 
 ## Set up
 
-Needs Node 22.13 or later. Not on npm yet, so from a clone:
+Needs Node 22.13 or later. One line adds it to Claude Code:
 
 ```bash
-npm install && npm run build && npm link
+claude mcp add makeathing -- npx -y makeathing mcp
+```
+
+For Codex, start the line with `codex` instead. To have the `makeathing` command yourself as well:
+
+```bash
+npm install -g makeathing
 ```
 
 Then pick what your harness takes.
@@ -72,18 +78,19 @@ Then pick what your harness takes.
 **MCP**, for Claude Code, Claude Desktop, Codex, Cursor, VS Code, Gemini CLI, OpenCode, Zed and others. The usual form:
 
 ```json
-{ "mcpServers": { "makeathing": { "command": "makeathing", "args": ["mcp"] } } }
+{ "mcpServers": { "makeathing": { "command": "npx", "args": ["-y", "makeathing", "mcp"] } } }
 ```
-
-`claude mcp add makeathing -- makeathing mcp` and `codex mcp add makeathing -- makeathing mcp` do the same.
 
 **Skill and CLI**, for any agent with a shell:
 
 ```bash
+npm install -g makeathing
 makeathing skill --to ~/.claude/skills   # or .agents/skills, or wherever yours looks
 ```
 
-**Pi Roam plugin**: designs open live beside the chat, and a comment you pin on a part goes straight to the agent. See [plugins/pi-roam](plugins/pi-roam/README.md).
+**Pi Roam plugin**: designs open live beside the chat, and a comment you pin on a part goes straight to the agent. See [plugins/pi-roam](https://github.com/eraybasar/makeathing/tree/main/plugins/pi-roam).
+
+The plugin comes from a clone of this repository, built as under "Contributing":
 
 ```bash
 pi-roam plugin install ./plugins/pi-roam
@@ -96,7 +103,8 @@ Now ask for something: *"Use Makeathing to design a headphone hook for a 25 mm d
 ## Try the examples
 
 ```bash
-makeathing serve examples/windmill
+makeathing new my-windmill --from windmill
+makeathing serve my-windmill
 ```
 
 `coat-hook` is printed and stress tested, `windmill` is a geared crank toy, `robot` is a toy that poses, `retro-robot` has LEDs, a battery and a switch that light up in Try it, `side-table` is sawn timber with a cut list, and `orrery` is a hand-turned model of the inner planets with 12 gears.
@@ -127,5 +135,10 @@ Shapes, volumes and clashes are computed exactly, or close to it. The rest is an
 Design files are code. Each build runs under Node's permission model: it can read the project and Makeathing's own folders, and cannot write files or start programs. Imports are limited to the project, and network globals are removed. Node 22 has no hard network barrier, so treat a design from a stranger as you would any script. The viewer listens on 127.0.0.1 only and turns away other sites.
 
 ## Contributing
+
+```bash
+git clone https://github.com/eraybasar/makeathing && cd makeathing
+npm install && npm run build && npm link
+```
 
 `npm test` runs everything. `docs/ANALYSIS.md` has the feature comparison and the roadmap. MIT licensed; see `THIRD_PARTY.md` for the parts that are not ours.
