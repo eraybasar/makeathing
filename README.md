@@ -1,5 +1,7 @@
 # Makeathing
 
+**[makeathing.ai](https://makeathing.ai)** · [play with a finished design](https://makeathing.ai/play/) · [for agents](https://makeathing.ai/llms.txt)
+
 **Design, test and make physical objects with any coding agent.**
 
 ![A see-through bobblehead in Makeathing, going through Design, Try it and Make](site/media/patch-stages.gif)

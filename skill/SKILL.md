@@ -5,7 +5,7 @@ description: Design, test and plan physical objects as real parametric CAD, with
 
 # Makeathing
 
-You write one file, `design.mjs`. Makeathing turns it into exact solids, shows them live, and tells you what is wrong. Use the MCP tools if you have them (`open`, `build`, `check`...). Otherwise run the CLI: `npx makeathing <command> <folder>`; `npx makeathing --help` lists everything.
+You write one file, `design.mjs`. Makeathing turns it into exact solids, shows them live, and tells you what is wrong. Use the MCP tools if you have them (`open`, `build`, `check`...). Otherwise run the CLI: `makeathing <command> <folder>`; `makeathing --help` lists everything.
 
 ## How to work
 

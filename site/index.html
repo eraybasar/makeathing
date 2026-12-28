@@ -8,6 +8,9 @@
 <meta property="og:title" content="Makeathing">
 <meta property="og:description" content="Design, test and make physical objects with any coding agent. Open source, inspired by Claude 3D Builds.">
 <meta property="og:image" content="media/patch-design.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
+<link rel="alternate" type="text/plain" href="llms.txt" title="For AI agents">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23182023'/%3E%3Cpath d='M16 6l9 5v10l-9 5-9-5V11zM7 11l9 5 9-5M16 16v10' fill='none' stroke='%23e9eeec' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e9eceb,#0c0e0f);--glow:light-dark(#f8faf9,#1b2527);--panel:light-dark(#f8faf9,#171c1e);--ink:light-dark(#182023,#e9eeec);--soft:light-dark(#4a565a,#b3bebc);--line:light-dark(#18202322,#e9eeec1f);--grid:light-dark(#3d6fd61c,#5b8cff1f);--on:light-dark(#fff,#0c0e0f);--link:light-dark(#2457c5,#8fb0ff)}
@@ -65,6 +68,7 @@ figure{margin:0}figcaption{font-size:15px;color:var(--soft);margin-top:10px}
 .how>div{background:var(--panel);border-radius:10px;padding:22px;box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;gap:8px}
 .how p{font-size:15px;flex:1}
 pre{margin:10px 0 0;padding:14px;border-radius:7px;background:#12181a;color:#e9eeec;font:13.5px/1.6 ui-monospace,"SF Mono",Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.copy{margin-top:12px;border:0;font-family:inherit;cursor:pointer}.copy+.lead{margin-top:36px}
 .ask{margin-top:28px;font-size:clamp(20px,2.4vw,28px);line-height:1.35;color:var(--ink);max-width:34ch}
 .trust{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:22px 64px}
 .trust p+p{margin-top:14px}
@@ -74,6 +78,7 @@ footer span{margin-right:auto;max-width:70ch}
 @media(max-width:820px){.top,.pair,.pair .wide,.credit>div,.three,.how,.trust{grid-template-columns:minmax(0,1fr)}.steps button{padding:0 20px 0 26px}.steps button:first-child{padding-left:16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Makeathing","url":"{base}","description":"Design, test and make physical objects with any coding agent.","applicationCategory":"DesignApplication","operatingSystem":"macOS, Windows, Linux","license":"https://opensource.org/license/mit","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/eraybasar/makeathing"}</script>
 </head>
 <body>
 <header>
@@ -86,7 +91,7 @@ footer span{margin-right:auto;max-width:70ch}
     <h1>Design, test and make real objects with any agent</h1>
     <div>
       <p>Say what you want. Your agent designs it, you try it out on a desk that isn’t there, then follow the build step by step. Open source, and it runs on your own machine.</p>
-      <div class="go"><a class="cta" href="#start">Set it up</a><a class="cta two" href="https://github.com/eraybasar/makeathing">See the code</a></div>
+      <div class="go"><a class="cta" href="play/">Play with this one</a><a class="cta two" href="#start">Set it up</a></div>
     </div>
   </div>
   <div class="steps" role="group" aria-label="Stage">
@@ -138,7 +143,10 @@ footer span{margin-right:auto;max-width:70ch}
 
 <section class="band plain" id="start">
   <h2>Set it up</h2>
-  <p class="lead">You need Node 22.13 or later. It isn’t on npm yet, so start from a clone.</p>
+  <p class="lead">The quick way: give this to your agent.</p>
+  <pre id="tell">Read {base}llms.txt, set up Makeathing for me, then ask what I want to make.</pre>
+  <button class="cta copy" type="button" id="copy">Copy</button>
+  <p class="lead">Or do it yourself. You need Node 22.13 or later. It isn’t on npm yet, so start from a clone.</p>
   <pre>git clone https://github.com/eraybasar/makeathing
 cd makeathing
 npm install &amp;&amp; npm run build &amp;&amp; npm link</pre>
@@ -160,7 +168,7 @@ npm install &amp;&amp; npm run build &amp;&amp; npm link</pre>
   </div>
 </section>
 </main>
-<footer><span>Makeathing is free and open source under the MIT licence.</span><a href="https://github.com/eraybasar/makeathing">GitHub</a></footer>
+<footer><span>Makeathing is free and open source under the MIT licence.</span><a href="llms.txt">For agents</a><a href="https://github.com/eraybasar/makeathing">GitHub</a></footer>
 <script>
 {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, hero = document.getElementById('hero'), say = document.getElementById('say'), tabs = [...document.querySelectorAll('.steps button')];
@@ -172,6 +180,8 @@ npm install &amp;&amp; npm run build &amp;&amp; npm link</pre>
   for (const t of tabs) t.onclick = () => show(t, true);
   // Moves on by itself, like the stages do, unless motion is turned down.
   hero.onended = () => { if (still) return; const k = tabs.findIndex((t) => t.getAttribute('aria-pressed') === 'true'); wait = setTimeout(() => show(tabs[(k + 1) % tabs.length], seen), 700); };
+  const copy = document.getElementById('copy');
+  copy.onclick = async () => { const t = document.getElementById('tell'); try { await navigator.clipboard.writeText(t.textContent); copy.textContent = 'Copied'; } catch { getSelection().selectAllChildren(t); copy.textContent = 'Selected, now copy it'; } setTimeout(() => { copy.textContent = 'Copy'; }, 2000); };
   const loops = [...document.querySelectorAll('.loop')];
   if (still) for (const v of [hero, ...loops]) v.controls = true;
   else { say.removeAttribute('aria-live'); const eye = new IntersectionObserver((all) => { for (const { target: v, isIntersecting: on } of all) { if (v === hero) seen = on; on ? play(v) : v.pause(); } }, { threshold: 0.25 }); for (const v of [hero, ...loops]) eye.observe(v); }
