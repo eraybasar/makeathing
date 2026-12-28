@@ -1,0 +1,5 @@
+# People, search engines and AI agents are all welcome. Agents: start at https://makeathing.ai/llms.txt
+User-agent: *
+Allow: /
+
+Sitemap: https://makeathing.ai/sitemap.xml

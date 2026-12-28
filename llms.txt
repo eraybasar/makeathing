@@ -1,0 +1,50 @@
+# Makeathing
+
+> Design, test and make real, physical objects with any coding agent. You write one parametric file, `design.mjs`; Makeathing turns it into exact solids, shows them live in a 3D viewer, checks fits, strength and motion, and gives print files, cut lists, wiring and assembly steps. Free, open source (MIT), and it runs on the person's own computer.
+
+Use it when someone wants to 3D print, laser cut, build or change an object: an enclosure, bracket, toy, mechanism, lamp, robot arm or piece of furniture. It exports STEP, STL, 3MF, DXF and SVG.
+
+## Set it up
+
+Needs Node 22.13 or later and git. It is not on npm yet: install it from the repository, and do not run `npx makeathing`.
+
+```bash
+git clone https://github.com/eraybasar/makeathing
+cd makeathing
+npm install && npm run build && npm link
+```
+
+Then connect it in the way your harness takes. Tell the person before you change their settings.
+
+- Claude Code: `claude mcp add makeathing -- makeathing mcp`
+- Codex: `codex mcp add makeathing -- makeathing mcp`
+- Claude Desktop, Cursor, VS Code, Gemini CLI, OpenCode, Zed and other MCP apps: run the command `makeathing` with the argument `mcp`, over stdio
+- An agent with a shell and skills: `makeathing skill --to ~/.claude/skills`, or the folder your skills live in
+- An agent with only a shell: run `makeathing guide` and follow it
+- Pi Roam: `pi-roam plugin install ./plugins/pi-roam`
+
+## Use it
+
+1. Ask which printer and filament the person has, before designing anything.
+2. `makeathing new <folder>`, then `makeathing serve <folder>`, and give them the viewer link.
+3. Write `design.mjs`, run `makeathing build <folder>` and look at the picture. Fix every CLASH and WARNING, then run `makeathing check <folder>`.
+4. `makeathing export <folder> --format 3mf` writes the files.
+
+Strength, balance and motion are estimates. Nothing is proven until it is built, and someone qualified should check anything that carries people or could hurt someone.
+
+## Docs
+
+- [Agent guide](https://makeathing.ai/SKILL.md): everything needed to write a design: the file format, shapes, joints, electronics, tests and build steps
+- [Overview](https://makeathing.ai/index.md): the home page as Markdown
+- [README](https://raw.githubusercontent.com/eraybasar/makeathing/main/README.md): features, setup, examples and limits
+- [Everything in one file](https://makeathing.ai/llms-full.txt): this page, the overview and the agent guide
+
+## Examples
+
+- [Live demo](https://makeathing.ai/play/): a glowing bobblehead to turn round, take apart and light up, for people with a browser
+- [Example designs](https://github.com/eraybasar/makeathing/tree/main/examples): a coat hook, windmill, robot, robot arm, side table and orrery
+
+## Optional
+
+- [Source code](https://github.com/eraybasar/makeathing)
+- [What we did not write](https://github.com/eraybasar/makeathing/blob/main/THIRD_PARTY.md)
