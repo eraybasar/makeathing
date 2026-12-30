@@ -19,7 +19,7 @@ That gives you the `makeathing` command. Then connect it in the way your harness
 - Claude Desktop, Cursor, VS Code, Gemini CLI, OpenCode, Zed and other MCP apps: run the command `npx` with the arguments `-y makeathing mcp`, over stdio
 - An agent with a shell and skills: `makeathing skill --to ~/.claude/skills`, or the folder your skills live in
 - An agent with only a shell: run `makeathing guide` and follow it
-- Pi Roam: clone the repository, run `npm install && npm run build` in it, then `pi-roam plugin install ./plugins/pi-roam`
+- Pi Roam: clone the repository, run `npm install && npm run build` in it, then `pi-roam plugin install ./plugins/pi-roam` and, for a gallery of projects and printers, `pi-roam plugin install ./plugins/pi-roam-print-shop`
 
 ## Use it
 
@@ -34,6 +34,7 @@ Strength, balance and motion are estimates. Nothing is proven until it is built,
 
 - [Agent guide]({base}SKILL.md): everything needed to write a design: the file format, shapes, joints, electronics, tests and build steps
 - [Overview]({base}index.md): the home page as Markdown
+- [Pi Roam]({base}pi/index.md): the two plugins for Pi Roam and how to install them
 - [README](https://raw.githubusercontent.com/eraybasar/makeathing/main/README.md): features, setup, examples and limits
 - [Everything in one file]({base}llms-full.txt): this page, the overview and the agent guide
 

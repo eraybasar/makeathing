@@ -10,8 +10,10 @@ export const PRINTERS = [
   p('Prusa', 'MINI+', [180, 180, 180], 280, 100, 'open', { bowden: true }), p('Prusa', 'MK4S', [250, 210, 220], 290, 120, 'open'), p('Prusa', 'CORE One', [250, 220, 270], 290, 120, 'closed'), p('Prusa', 'CORE One L', [300, 300, 330], 290, 120, 'closed'), p('Prusa', 'XL', [360, 360, 360], 290, 120, 'open'),
   p('Creality', 'Ender-3', [220, 220, 250], 250, 100, 'open', { bowden: true }), p('Creality', 'Ender-3 V3 SE', [220, 220, 250], 260, 100, 'open'), p('Creality', 'K1C', [220, 220, 250], 300, 100, 'closed', { hard: true }), p('Creality', 'K1 Max', [300, 300, 300], 300, 120, 'closed'), p('Creality', 'K2 Plus', [350, 350, 350], 350, 120, 'heated', { hard: true }),
   p('Elegoo', 'Neptune 4 Pro', [225, 225, 265], 300, 110, 'open'), p('Elegoo', 'Centauri Carbon', [256, 256, 256], 300, 110, 'closed', { hard: true }),
-  p('Anycubic', 'Kobra 3', [250, 250, 260], 300, 100, 'open'), p('Voron', '2.4 350', [350, 350, 330], 300, 110, 'closed'),
+  p('Anycubic', 'Kobra 3', [250, 250, 260], 300, 100, 'open'), p('Anycubic', 'Kobra S1', [250, 250, 250], 300, 120, 'closed'), p('Voron', '2.4 350', [350, 350, 330], 300, 110, 'closed'),
 ];
+/** The dozen most people have, at the end of 2026: the current models of the makers that sell nearly all of them. By maker, small to large. */
+export const POPULAR = ['Bambu Lab A1 mini', 'Bambu Lab A1', 'Bambu Lab P1S', 'Bambu Lab P2S', 'Bambu Lab H2D', 'Creality Ender-3 V3 SE', 'Creality K1C', 'Elegoo Centauri Carbon', 'Anycubic Kobra 3', 'Anycubic Kobra S1', 'Prusa MK4S', 'Prusa CORE One'];
 /** Whether the bed carries the parts to and fro under a crossbar that only rises, as on an A1. Closed ones, the P1P and the Prusa XL move the head both ways. */
 export const slings = (printer) => (!printer?.chamber || printer.chamber === 'open') && !/\b(P1P|XL)\b/.test(printer?.name ?? '');
 /** What a filament needs: nozzle and bed heat, a warm chamber, a hardened nozzle. `for` says what it is good at. */
