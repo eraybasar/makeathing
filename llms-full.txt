@@ -14,9 +14,9 @@ npm install -g makeathing
 
 That gives you the `makeathing` command. Then connect it in the way your harness takes. Tell the person before you change their settings.
 
-- Claude Code: `claude mcp add makeathing -- npx -y makeathing mcp`
-- Codex: `codex mcp add makeathing -- npx -y makeathing mcp`
-- Claude Desktop, Cursor, VS Code, Gemini CLI, OpenCode, Zed and other MCP apps: run the command `npx` with the arguments `-y makeathing mcp`, over stdio
+- Claude Code: `claude mcp add makeathing -- npx -y makeathing@latest mcp`
+- Codex: `codex plugin marketplace add eraybasar/makeathing`, then `codex plugin add makeathing@makeathing`
+- Claude Desktop, Cursor, VS Code, Gemini CLI, OpenCode, Zed and other MCP apps: run the command `npx` with the arguments `-y makeathing@latest mcp`, over stdio
 - An agent with a shell and skills: `makeathing skill --to ~/.claude/skills`, or the folder your skills live in
 - An agent with only a shell: run `makeathing guide` and follow it
 - Pi Roam: clone the repository, run `npm install && npm run build` in it, then `pi-roam plugin install ./plugins/pi-roam` and, for a gallery of projects and printers, `pi-roam plugin install ./plugins/pi-roam-print-shop`
@@ -133,7 +133,7 @@ You write one file, `design.mjs`. Makeathing turns it into exact solids, shows t
 2. **Open the project and give them the viewer link at once.** They watch it take shape.
 3. **Sketch first.** Within your first minute, send a rough `sketch` of the whole thing, then refine it as you think. See "Sketch".
 4. **Write the design, build, and look at the picture every time.** The picture shows mistakes the numbers do not. Use `section` to see inside, and `only` to see one part.
-5. **Fix every CLASH and WARNING**, then `check`. If it moves, pose the joints. If it has a job, write a scene and `simulate`. If it carries load, write a stress test.
+5. **Fix every BROKEN, CLASH and WARNING**, then `check`. BROKEN means faulty geometry (zero width, a gap, a wall no nozzle can lay): never hand over files with one. If it moves, pose the joints. If it has a job, write a scene and `simulate`. If it carries load, write a stress test.
    **If anything in it uses electricity, read "Electronics" and model all of it, cables included.** A robot with no wires is not finished.
 6. **Save a version** with a short title after each change worth keeping.
 7. **Read `feedback`** when they say "look at my comment", or wait on it if they are working in the viewer. Change only what they point at, then mark it done with a short reply.
@@ -195,7 +195,7 @@ export default ({ width, lid }, k) => {       // may be async
 };
 ```
 
-**Part fields.** `shape`, `at: [x,y,z]`, `rotate: [x,y,z]` (applied in that order, before `at`), or `placements: [{at, rotate}]` for copies. `material` is a name (PLA PETG ABS ASA PC PA12 TPU Plywood MDF Pine Oak Birch Acrylic Cardboard Aluminium Steel Stainless Brass Rubber) or `{ name, density, E, nu, strength }`. `make` is `print` (on their printer), `order` (printed by an online service: PA12, TPU, Aluminium, Stainless), `laser`, `saw`, `machine`, `hand` or `buy`. Also `color`, `label`, `note`, `printRotate` (how it lies on the bed), `stock: { name, length }` for sawn pieces, `loose: true` for a piece nothing holds.
+**Part fields.** `shape`, `at: [x,y,z]`, `rotate: [x,y,z]` (applied in that order, before `at`), or `placements: [{at, rotate}]` for copies. `material` is a name (PLA PETG ABS ASA PC PA12 TPU Plywood MDF Pine Oak Birch Acrylic Cardboard Aluminium Steel Stainless Brass Rubber) or `{ name, density, E, nu, strength }`. `make` is `print` (on their printer), `order` (printed by an online service: PA12, TPU, Aluminium, Stainless), `laser`, `saw`, `machine`, `hand` or `buy`. Also `color`, `label`, `note`, `printRotate` (how it lies on the bed; leave it out and the best way is worked out), `support: false` (no supports), `stock: { name, length }` for sawn pieces, `loose: true` for a piece nothing holds.
 
 Model each part around its own origin and place it with `at`. Tests and comments use the part's own axes.
 
@@ -208,9 +208,11 @@ Everything in [replicad](https://replicad.xyz) is on `k`, plus shortcuts:
 | `k.box(x, y, z, { at, round, center })` | base centred on `at`; `round: 4` rounds upright edges, `round: { all: 2 }` rounds all |
 | `k.cylinder(d, h, { at, axis })` `k.tube(outer, inner, h, …)` `k.sphere(d, { at })` | diameters, not radii |
 | `k.plate(points or drawing, thickness, { plane, origin, round })` | extrude an outline; `plane: 'XZ'` extrudes along -Y |
+| `k.draw([x, y]).lineTo([x, y]).threePointsArcTo(end, via).close()` | an outline with arcs, for `k.plate`. Points are pairs. Only the names ending in `To` take absolute points; `threePointsArc`, `line`, `hLine`, `vLine` take distances |
 | `k.lathe([[r, z], …])` | spin a profile about Z |
 | `k.gear({ teeth, module, width, bore })` | meshes at `(teethA + teethB) * module / 2`; turn one by half a tooth |
 | `k.hole(d, depth, at, axis)` | a tool to `.cut`; points down by default. Start just above the surface |
+| `k.teardrop(d, length, { at, axis })` | a tool to `.cut` for a hole that prints lying down: round with a 45 degree roof. Use it for level holes over about 6 mm |
 | `k.thread(d, length, { pitch, fit, at })` | right-handed threaded rod up from z = 0, `d` over the crests; prints upright without support. Default pitch suits printing, not metal screws: about `d / 5`, 1.5 to 5 mm. At most 35 turns; long ones take seconds |
 | `k.threadHole(d, depth, { pitch, fit, at })` | a tool to `.cut` for the hole that takes that rod; same `d` and `pitch`. `fit` defaults to `k.fit.slide`. Points up; shift it only by whole pitches or the two fall out of line |
 | `k.spring({ diameter, wire, turns, height, at })` | a round-wire coil up from z = 0; `diameter` is over the outside |
@@ -256,7 +258,7 @@ Ask what they already own before choosing parts. Use these ready-made ones; each
 | `k.led({ color, size: 3 \| 5, lead })` | a lamp with its resistor in the lead, lens up on Z, rim at 0. `.hole` for the wall. Takes 4.5 V |
 | `k.batteryBox({ cells, lead })` | AA cells side by side, back on z = 0, lead at the +Y end. Gives 1.5 V a cell |
 | `k.splice(ways)` | joins wires: ports `w1`, `w2`, … one wire each, entering on the -Y side |
-| `k.capacitor()` `k.screw('M3x10', { tapping, comesWith })` | screw head sits on 0. `tapping` ones may bite into plastic without a CLASH |
+| `k.capacitor()` | its legs reach the terminal |
 
 `servo: { ...k.servo('MG90S'), at, rotate }` makes one a part. `on: 'arm'` puts any part in another part's axes, which is how to mount a servo, its horn and its screws on a leaning link.
 
@@ -280,6 +282,22 @@ A `fix: 'screw'` port takes `drive: { at, out, d }` for its clamping screw. A wi
 Cables are drawn in every picture, follow the joints, and get the slack each joint needs. The build says what is NOT CONNECTED, has NO POWER, gets the WRONG VOLTAGE, draws TOO MUCH CURRENT, has NO COMMON GROUND or runs THROUGH A PART: fix them all. Leads too short get an extension on the shopping list. Cables have no weight or stiffness in `simulate`.
 
 In the plan, `wire: ['signals']` in a step shows those cables going in, with a card of which pin goes where. Put power first and have them measure it before a board is plugged in. Use `seeThrough: ['lid']` when a part would hide the work, and `view` to look from a better side. Set servos to their middle before their horns go on. Never design for mains voltage: use a bought supply with a low-voltage plug. Say plainly that you have not tested the circuit.
+
+## Screws, nuts, inserts, magnets
+
+Each comes as a part, with the tools to cut its own holes. Place the tools with the same moves as the part.
+
+| | |
+|---|---|
+| `k.screw('M3x12', { tapping, comesWith })` | head on z = 0, shank down. `.through({ room })` cuts the part under the head, where it slides; `room` sinks the head. `.grip()` cuts the part it bites into. `tapping`: it cuts its own thread in plastic, so that is no CLASH |
+| `k.nut('M3', { square })` | standing on z = 0. `.pocket({ depth, any })` is its seat, open at the top. `any` takes hex or square, whichever they have, but holds a hex one less firmly |
+| `k.insert({ size: 'M3', hole, length })` | brass, melted in; rim on z = 0. Hole and length are on its data sheet and differ between makers, so ask which one they have. `.pocket({ beyond })` leaves room for a longer screw. Keep 1.6 mm of plastic round it |
+
+- **One part slides, the other bites.** If a screw bites both, it turns them together and never pulls the joint tight. The build warns of it, of screws that bite nothing, and of ones that bite too little.
+- **One screw is a pivot.** Whatever hangs from it will turn. Add a second one, or a peg or edge that stops it, spaced along the direction of the load.
+- Opened often: an insert or a nut. Closed once or twice: a tapping screw.
+- Let holes run through, or deeper than today's screw needs. Make the size of a screw, magnet or board a constant at the top, so another one is a one-line change.
+- **Magnets** go in after printing, with glue. Pocket 0.15 mm wider and deeper than the magnet; sink it another 0.5 mm if it would scratch what it meets. Say in the plan which way round each pair goes, and have them test it before gluing. Loose small magnets are dangerous if swallowed: keep them out of things for small children.
 
 ## Scenes: does it work?
 
@@ -334,7 +352,7 @@ tests: {
           margin: 3, maxBend: 2, infill: 0.6, assumes: 'Coat of 2.5 kg, doubled for tugging' },
 }
 ```
-Regions are a side (`'+z'`), `{ box: [min, max] }`, `{ near, radius }`, any with `side`. Coordinates are the part's own. Pick `margin` for the stakes: about 2 for a trinket, 3 or more where failing would break something. `infill` scales strength, a rough guess for prints that are not solid. Set `printRotate`, since printed layers pull apart more easily than they snap.
+Regions are a side (`'+z'`), `{ box: [min, max] }`, `{ near, radius }`, any with `side`. Coordinates are the part's own. Pick `margin` for the stakes: about 2 for a trinket, 3 or more where failing would break something. `infill` scales strength, a rough guess for prints that are not solid. Set `printRotate`, since printed layers pull apart more easily than they snap: left out, the part is laid for easy printing, and nobody asked it to be strong.
 
 Never loosen a margin or raise a material's strength to turn a FAIL into a pass. UNSURE is not a pass.
 
@@ -359,7 +377,14 @@ One kind of joint per step. Glue goes in its own step, with the dry fit before i
 
 ## Design well
 
-- Shape follows how it is made. Prints: flat face down, no walls under 1.2 mm, slopes under 45 degrees, holes and pegs with a fit. Laser: flat sheets, tabs and slots. Saw: straight cuts, stock sizes, few parts.
+- Shape follows how it is made. Prints: flat face down, no walls under 1.2 mm, slopes under 45 degrees, holes and pegs with a fit. Best is a part that needs no support: `check` says how each one lies, what would hang in the air and why. Reshape or split it if you can. What still needs support gets break-away walls in the 3MF and STL by itself, so tell them to leave the slicer's own supports off, and where to snap them away. Laser: flat sheets, tabs and slots. Saw: straight cuts, stock sizes, few parts.
+- **Strong the right way.** Prints split between layers. Find the main load, then lie the part so the load runs along the layers: a hook or bracket usually prints on its side. Set `printRotate` for every part that carries something. Support is a fair price for strength, never the reverse.
+- **Edges.** Edges on the bed get a 0.5 mm chamfer, since the first layer spreads. Edges that face down get chamfers, not fillets: the start of a fillet hangs. Edges where two pieces meet or fuse stay square, or the joint gets a gap. A square peg needs its hole relieved at the inside corners, which never print sharp.
+- **No sudden steps.** Where an arm meets a plate it breaks. Carry one cross-section through, or taper into it, and put ribs across the thin direction.
+- **Use real hardware for hard work.** Screws, steel rods, bearings, springs, cable ties. A printed thread, spring or thin hinge is for light duty; say so when you use one.
+- **Closed hollows** keep their support for ever. Leave them open on one side, or give them a sloped roof.
+- **Grip**: shallow grooves along a knob print cleaner and feel better than fine knurling. **Snap clamps** reach round 230 to 250 degrees with flared lips; have them print one short piece first.
+- **Hinges printed in one go** are not possible here: every part is laid on the bed by itself. Print the pieces apart and join them with a pin or a screw.
 - Give it a point of view: proportion, a consistent radius, one good colour pairing. A box with everything at one height looks unfinished.
 - Real things need real details: screw heads need room, cables need a way out, lids need something to grip.
 
