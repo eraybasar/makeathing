@@ -4,6 +4,7 @@ Say what you want. Your agent designs it, you try it out on a desk that isn't th
 
 - [Play with a finished design](https://makeathing.ai/play/)
 - [Set it up](https://makeathing.ai/llms.txt)
+- [Makeathing for Pi Roam](https://makeathing.ai/pi/)
 - [Source code](https://github.com/eraybasar/makeathing)
 
 ## Three stages

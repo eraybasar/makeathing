@@ -19,7 +19,7 @@ That gives you the `makeathing` command. Then connect it in the way your harness
 - Claude Desktop, Cursor, VS Code, Gemini CLI, OpenCode, Zed and other MCP apps: run the command `npx` with the arguments `-y makeathing mcp`, over stdio
 - An agent with a shell and skills: `makeathing skill --to ~/.claude/skills`, or the folder your skills live in
 - An agent with only a shell: run `makeathing guide` and follow it
-- Pi Roam: clone the repository, run `npm install && npm run build` in it, then `pi-roam plugin install ./plugins/pi-roam`
+- Pi Roam: clone the repository, run `npm install && npm run build` in it, then `pi-roam plugin install ./plugins/pi-roam` and, for a gallery of projects and printers, `pi-roam plugin install ./plugins/pi-roam-print-shop`
 
 ## Use it
 
@@ -34,6 +34,7 @@ Strength, balance and motion are estimates. Nothing is proven until it is built,
 
 - [Agent guide](https://makeathing.ai/SKILL.md): everything needed to write a design: the file format, shapes, joints, electronics, tests and build steps
 - [Overview](https://makeathing.ai/index.md): the home page as Markdown
+- [Pi Roam](https://makeathing.ai/pi/index.md): the two plugins for Pi Roam and how to install them
 - [README](https://raw.githubusercontent.com/eraybasar/makeathing/main/README.md): features, setup, examples and limits
 - [Everything in one file](https://makeathing.ai/llms-full.txt): this page, the overview and the agent guide
 
@@ -56,6 +57,7 @@ Say what you want. Your agent designs it, you try it out on a desk that isn't th
 
 - [Play with a finished design](https://makeathing.ai/play/)
 - [Set it up](https://makeathing.ai/llms.txt)
+- [Makeathing for Pi Roam](https://makeathing.ai/pi/)
 - [Source code](https://github.com/eraybasar/makeathing)
 
 ## Three stages
@@ -83,6 +85,39 @@ Shapes, sizes and volumes are computed exactly, or close to it. Strength, balanc
 ## Inspired by Claude 3D Builds
 
 [Claude 3D Builds](https://claude.com/blog/claude-3d-builds) showed how good this can be. Makeathing brings the idea to every other harness. This is an independent project. It isn't made by, endorsed by or affiliated with Anthropic, and uses none of their code.
+
+
+---
+
+# Makeathing for Pi Roam
+
+Everything you've made stands in one room, in real 3D. Pick one up again, or say what you want next and watch it take shape beside the chat. Free and open source.
+
+## Two plugins
+
+- **The 3D view** (`plugins/pi-roam`). Designs open live beside the chat: change sizes, take them apart, try them, follow the build. A comment pinned on a part arrives in the chat, and the agent knows which part is meant.
+- **Print shop** (`plugins/pi-roam-print-shop`). An app with all projects and printers as 3D objects. What comes to the front shows how it moves. Start a project with a sentence, and pick the printer agents design for. It needs the 3D view to open a project.
+
+## Install
+
+Needs Pi Roam 1.10 or later, Git, and Node 22.13 or later. Pi asks before it installs a plugin. Keep the folder: the plugins run from it.
+
+```bash
+git clone https://github.com/eraybasar/makeathing.git
+cd makeathing
+npm install && npm run build
+pi-roam plugin install ./plugins/pi-roam
+pi-roam plugin install ./plugins/pi-roam-print-shop
+```
+
+Then open **Print shop** from its tile on Pi's home.
+
+## Good to know
+
+- Designs stay in `~/Makeathing` and open in any other agent too. Only the owner of a Pi sees its Print shop.
+- A design is a small program, and opening it runs it on the computer. Treat designs from others like any script.
+- Strength, balance and motion are estimates. Have someone qualified check anything that carries people or could hurt someone.
+- Makeathing is an independent project. It isn't made or endorsed by the makers of Pi Roam or of the printers shown.
 
 
 ---
