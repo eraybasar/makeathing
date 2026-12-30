@@ -1,4 +1,4 @@
-# Makeathing
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/eraybasar/makeathing/main/site/media/logo-dark.svg"><img src="https://raw.githubusercontent.com/eraybasar/makeathing/main/site/media/logo-light.svg" alt="Makeathing" width="480"></picture></h1>
 
 **[makeathing.ai](https://makeathing.ai)** · [play with a finished design](https://makeathing.ai/play/) · [for agents](https://makeathing.ai/llms.txt)
 
