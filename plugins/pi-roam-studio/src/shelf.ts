@@ -12,7 +12,7 @@ import { messages } from "./messages.ts";
 type Waiting = { readonly done: (answer: unknown) => void; readonly failed: (error: Error) => void };
 
 function unavailable(text: string, message: MessageData): ChordError {
-	return new ChordError({ code: "unavailable", message: `print shop: ${text}`, details: { message } });
+	return new ChordError({ code: "unavailable", message: `makeathing studio: ${text}`, details: { message } });
 }
 
 export class Shelf {

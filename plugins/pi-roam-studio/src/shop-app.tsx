@@ -1,4 +1,4 @@
-// The print shop: the gallery and the printers at home, an opened project where the address names one.
+// Makeathing Studio: the gallery and the printers at home, an opened project where the address names one.
 
 import { Button, IconButton, Menu, SegmentedControl } from "@earendil-works/elanor-react";
 import { DefaultApp } from "@earendil-works/pi-roam/v1";

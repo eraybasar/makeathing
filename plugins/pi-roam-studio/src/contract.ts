@@ -1,4 +1,4 @@
-// The print shop's app and its one object: the owner's projects on This device, their 3D models, and the printer setups.
+// Makeathing Studio's app and its one object: the owner's projects on This device, their 3D models, and the printer setups.
 // Data only: every facet imports it. The shapes are what Makeathing's `src/shelf.js` answers.
 
 import {

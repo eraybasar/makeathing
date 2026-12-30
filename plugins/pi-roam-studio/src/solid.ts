@@ -62,7 +62,7 @@ export async function unpacked(
 	const cut = corners * CORNER;
 	const end = cut + (solid + clear) * 4;
 	if (all.byteLength !== end + groups * frames * 48)
-		throw new Error("print shop: a model of another size than it says");
+		throw new Error("makeathing studio: a model of another size than it says");
 	return {
 		corners: all.slice(0, cut),
 		triangles: new Uint32Array(all.slice(cut, end)),

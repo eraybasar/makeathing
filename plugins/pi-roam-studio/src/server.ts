@@ -44,13 +44,15 @@ export default defineFacet((host) => {
 				if (!known.has(folder)) await list(ctx);
 				const found = known.get(folder);
 				if (found === undefined)
-					throw invalid("args", `print shop: no project in ${folder}`, { message: messages.message("gone") });
+					throw invalid("args", `makeathing studio: no project in ${folder}`, {
+						message: messages.message("gone"),
+					});
 				return found;
 			};
 			/** Refuses where nothing could show a design. */
 			const viewed = () => {
 				if (!viewer.value)
-					throw invalid("args", "print shop: no plugin serves the 3D view", {
+					throw invalid("args", "makeathing studio: no plugin serves the 3D view", {
 						message: messages.message("noViewer"),
 					});
 			};
@@ -62,7 +64,7 @@ export default defineFacet((host) => {
 				if (here !== undefined) return here;
 				// It may be one of those: a second session for it would be worse than a word about why.
 				if (unread)
-					throw invalid("args", "print shop: a design in this Pi does not answer", {
+					throw invalid("args", "makeathing studio: a design in this Pi does not answer", {
 						message: messages.message("otherVersion"),
 					});
 				return make(folder, name, person, ctx);

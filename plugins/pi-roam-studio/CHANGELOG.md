@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- The app is called Makeathing Studio. It was Print shop.
+- The plugin lives in `plugins/pi-roam-studio`. It was `plugins/pi-roam-print-shop`.
+
 ## [0.1.0]
 
 - A gallery of all 3D projects, each standing in one room as the 3D object it is. Swipe, drag, arrow keys or a click move

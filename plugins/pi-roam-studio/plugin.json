@@ -2,6 +2,6 @@
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "makeathing.shop",
 	"version": "0.1.0",
-	"title": "Print shop",
+	"title": "Makeathing Studio",
 	"description": "All your 3D projects in one gallery, and the printers you make them on. Opens a project in Makeathing's 3D view."
 }

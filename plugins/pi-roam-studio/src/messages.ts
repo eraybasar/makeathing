@@ -4,7 +4,7 @@ import { shop } from "./plugin.ts";
 
 export const messages = shop.messages({
 	en: {
-		app: "Print shop",
+		app: "Makeathing Studio",
 		see: "See",
 		projects: "Projects",
 		printers: "Printers",
@@ -75,7 +75,7 @@ export const messages = shop.messages({
 		cancel: "Cancel",
 	},
 	de: {
-		app: "Druckwerkstatt",
+		app: "Makeathing Studio",
 		see: "Ansehen",
 		projects: "Projekte",
 		printers: "Drucker",

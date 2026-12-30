@@ -1,4 +1,4 @@
-# Print shop
+# Makeathing Studio
 
 A Pi Roam app for the things you make: all your 3D projects in one gallery, and the printers you make them on.
 
@@ -15,7 +15,7 @@ A Pi Roam app for the things you make: all your 3D projects in one gallery, and 
 
 ## Install
 
-You need the Makeathing plugin too (`plugins/pi-roam`): it holds the 3D view. Without it the gallery still shows your
+This is one of two plugins. **Makeathing** (`plugins/pi-roam`) adds a live 3D view beside any chat, and works alone. **Makeathing Studio** is an app of its own for all your projects and printers, and needs the first one: it holds the 3D view. Without it the gallery still shows your
 projects, and says that it can't open them. Both use the Makeathing of this checkout, so first, in the checkout:
 
 ```bash
@@ -25,10 +25,10 @@ npm install && npm run build
 Then add the plugin to your Pi. Pi asks before it installs:
 
 ```bash
-pi-roam plugin install /path/to/makeathing/plugins/pi-roam-print-shop
+pi-roam plugin install /path/to/makeathing/plugins/pi-roam-studio
 ```
 
-Open **Print shop** from Switch app, or from its tile on Pi's home. The house at the top right makes it the page Pi starts
+Open **Makeathing Studio** from Switch app, or from its tile on Pi's home. The house at the top right makes it the page Pi starts
 with. To go back, choose another Start app in Preferences.
 
 If you keep the plugin away from the checkout, put `makeathing` on your PATH or set `MAKEATHING_BIN` to the full path of

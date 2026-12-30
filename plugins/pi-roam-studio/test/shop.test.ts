@@ -72,7 +72,7 @@ const as = <T>(who: PiRoamPrincipal, call: (ctx: Ctx<PiRoamPrincipal>) => Promis
 	t!.host.root(call, context, { principal: who });
 
 it("lists the projects, makes a model, and opens one in one session", async () => {
-	await serve("pi-roam", "pi-roam-print-shop");
+	await serve("pi-roam", "pi-roam-studio");
 	await as(await owner(t!, context), async (ctx) => {
 		const shop = await ctx.get(Shop, {});
 		assert.equal(await until(shop.viewer, (on) => on, within("the 3D view", ctx)), true);
@@ -95,7 +95,7 @@ it("lists the projects, makes a model, and opens one in one session", async () =
 });
 
 it("starts a new project in a folder and a session of its own, and tells its agent so", async () => {
-	t = await testServer({ plugins: [...stage("pi-roam", "pi-roam-print-shop"), TEST_MODEL_PROVIDER] }, context);
+	t = await testServer({ plugins: [...stage("pi-roam", "pi-roam-studio"), TEST_MODEL_PROVIDER] }, context);
 	const mine = (await owner(t, context)) as Extract<PiRoamPrincipal, { kind: "person" }>;
 	const pi = await t.host.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx), context);
 	const provider = await testModelProvider(t, { workspace: pi, by: mine }, context);
@@ -128,7 +128,7 @@ it("starts a new project in a folder and a session of its own, and tells its age
 });
 
 it("keeps, uses and removes printers", async () => {
-	await serve("pi-roam-print-shop");
+	await serve("pi-roam-studio");
 	await as(await owner(t!, context), async (ctx) => {
 		const shop = await ctx.get(Shop, {});
 		assert.ok((await shop.catalog({}, ctx)).printers.length > 3);
@@ -143,7 +143,7 @@ it("keeps, uses and removes printers", async () => {
 });
 
 it("says so without the plugin that draws the 3D view", async () => {
-	await serve("pi-roam-print-shop");
+	await serve("pi-roam-studio");
 	await as(await owner(t!, context), async (ctx) => {
 		const shop = await ctx.get(Shop, {});
 		assert.equal((await shop.projects({}, ctx)).length, 1);
@@ -153,14 +153,14 @@ it("says so without the plugin that draws the 3D view", async () => {
 });
 
 it("lists the projects beside a 3D plugin of another version, and makes no second session", async () => {
-	stage("pi-roam", "pi-roam-print-shop");
+	stage("pi-roam", "pi-roam-studio");
 	// This shop knows the designs by a contract that is not theirs.
-	const design = join(root, "pi-roam-print-shop/src/design.ts");
+	const design = join(root, "pi-roam-studio/src/design.ts");
 	const text = readFileSync(design, "utf8");
 	const other = text.replace("state: { folder: str() }", "state: { folder: str(), other: str() }");
 	assert.notEqual(other, text);
 	writeFileSync(design, other);
-	t = await testServer({ plugins: [join(root, "pi-roam"), join(root, "pi-roam-print-shop")] }, context);
+	t = await testServer({ plugins: [join(root, "pi-roam"), join(root, "pi-roam-studio")] }, context);
 	const mine = await owner(t, context);
 	await as(mine, async (ctx) => {
 		await make(folder, "Block", (mine as Extract<PiRoamPrincipal, { kind: "person" }>).person, ctx);
@@ -171,7 +171,7 @@ it("lists the projects beside a 3D plugin of another version, and makes no secon
 });
 
 it("is the owner's alone", async () => {
-	await serve("pi-roam-print-shop");
+	await serve("pi-roam-studio");
 	await as(await person(t!, { name: "Leo" }, context), async (ctx) => {
 		await assert.rejects(async () => (await ctx.get(Shop, {})).projects({}, ctx));
 	});

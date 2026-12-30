@@ -95,12 +95,16 @@ npm install -g makeathing
 makeathing skill --to ~/.claude/skills   # or .agents/skills, or wherever yours looks
 ```
 
-**Pi Roam plugin**: designs open live beside the chat, and a comment you pin on a part goes straight to the agent. See [plugins/pi-roam](https://github.com/eraybasar/makeathing/tree/main/plugins/pi-roam).
+**Pi Roam**, two plugins. [What each one does](https://makeathing.ai/pi/).
 
-The plugin comes from a clone of this repository, built as under "Contributing":
+- [Makeathing](https://github.com/eraybasar/makeathing/tree/main/plugins/pi-roam) adds a live 3D view beside any chat. A comment you pin on a part goes straight to the agent. It works alone.
+- [Makeathing Studio](https://github.com/eraybasar/makeathing/tree/main/plugins/pi-roam-studio) is an app of its own, with all your projects and printers. It needs the first plugin to open a design.
+
+Both come from a clone of this repository, built as under "Contributing":
 
 ```bash
 pi-roam plugin install ./plugins/pi-roam
+pi-roam plugin install ./plugins/pi-roam-studio   # if you want the app too
 ```
 
 **ChatGPT, Codex and other apps that show MCP Apps** (experimental): the viewer opens inside the chat, and the design is built in your own browser, so the server runs no design code. See [docs/HOSTED.md](docs/HOSTED.md).

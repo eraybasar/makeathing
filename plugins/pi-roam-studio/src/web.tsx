@@ -1,4 +1,4 @@
-// The print shop on the page: its app, its tile on Pi's home, and its texts.
+// Makeathing Studio on the page: its app, its tile on Pi's home, and its texts.
 
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { appView, LayersIcon } from "@earendil-works/pi-roam/v1/web";

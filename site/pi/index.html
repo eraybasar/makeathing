@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Makeathing for Pi Roam</title>
-<meta name="description" content="Your 3D projects and printers in Pi Roam, as real 3D objects. Say what you want to make, and watch it take shape beside the chat.">
+<meta name="description" content="Two plugins for Pi Roam: a live 3D model beside any chat, and an app where everything you’ve made stands in one room.">
 <meta property="og:title" content="Makeathing for Pi Roam">
-<meta property="og:description" content="Your 3D projects and printers in Pi Roam, as real 3D objects. Say what you want to make, and watch it take shape beside the chat.">
+<meta property="og:description" content="Two plugins for Pi Roam: a live 3D model beside any chat, and an app where everything you’ve made stands in one room.">
 <meta property="og:image" content="../media/shop-gallery.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="text/markdown" href="index.md" title="This page as Markdown">
@@ -59,40 +59,57 @@ footer span{margin-right:auto;max-width:70ch}
 .do h3{padding-top:4px}.do pre,.do p{grid-column:2}.do p{margin-top:4px;font-size:15px}
 @media(max-width:820px){.three,.beside{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.cap{font-size:15px;margin-top:12px}
+.which{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,auto);gap:0 28px;margin-top:clamp(28px,4vw,52px)}
+.which article{display:grid;grid-row:span 4;grid-template-rows:subgrid;align-content:start}
+.which .frame{aspect-ratio:1200/645}.which .frame img{height:100%;object-fit:cover;object-position:50% 0}
+.which h3{font-size:clamp(22px,2.2vw,28px);letter-spacing:-.01em;margin:22px 0 8px}
+.which dl{margin:20px 0 0;border-top:1px solid var(--line);font-size:16px}
+.which dl div{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.which dt{color:var(--soft)}.which dd{margin:0}
+@media(max-width:820px){.which{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:52px}.which article{grid-row:auto;grid-template-rows:none}}
 </style>
 </head>
 <body>
 <header>
   <a class="home" href="../">Makeathing</a>
-  <a class="far" href="#shop">Print shop</a><a class="far" href="#view">3D view</a><a href="#install">Install</a><a href="https://github.com/eraybasar/makeathing">GitHub</a>
+  <a class="far" href="#which">Which one?</a><a href="#install">Install</a><a href="https://github.com/eraybasar/makeathing">GitHub</a>
 </header>
 <main>
 <section class="band hero">
   <div class="top">
     <h1>A workshop inside your Pi Roam</h1>
     <div>
-      <p>Everything you’ve made stands in one room, in real 3D. Pick one up again, or say what you want next and watch it take shape beside the chat.</p>
+      <p>There are two plugins. One puts a live 3D model beside any chat. The other is an app where everything you’ve made stands in one room.</p>
       <div class="go"><a class="cta" href="#install">Install it</a><a class="cta two" href="../play/">Play with a design</a></div>
     </div>
   </div>
-  <div class="frame"><video class="loop" src="../media/shop-gallery.mp4" poster="../media/shop-gallery.jpg" width="1200" height="750" muted loop playsinline preload="metadata" aria-label="The Print shop in Pi Roam: a bobblehead, an orrery, a robot and a windmill come to the front one after another, and each moves"></video></div>
+  <div class="frame"><video class="loop" src="../media/shop-gallery.mp4" poster="../media/shop-gallery.jpg" width="1200" height="750" muted loop playsinline preload="metadata" aria-label="Makeathing Studio: a bobblehead, an orrery, a robot and a windmill come to the front one after another, and each moves"></video></div>
+  <p class="cap">Makeathing Studio, with four projects in it</p>
 </section>
 
-<section class="band plain" id="shop">
-  <h2>Your projects and printers, one swipe apart</h2>
-  <p class="lead">Print shop is an app of its own in Pi Roam. Swipe, drag or use the arrow keys. What comes to the front shows you how it moves: heads bobble, gears turn, doors open.</p>
-  <div class="pair">
-    <div><div class="frame"><video class="loop" src="../media/shop-printers.mp4" poster="../media/shop-printers.jpg" width="1200" height="750" muted loop playsinline preload="none" aria-label="Three printers in the Print shop. The enclosed ones open their doors, and all move the bed and the print head"></video></div>
-      <h3>Pick your printer</h3><p>Add yours from a list of the most common ones, with its nozzle and filament. Your agent designs for the one in use.</p></div>
-    <div><div class="frame"><img src="../media/shop-new.webp" width="1200" height="750" loading="lazy" alt="The Print shop asking: What do you want to make?"></div>
-      <h3>Start with a sentence</h3><p>Say what it should be, and add a photo if that helps. The project opens with its 3D view and a chat about it.</p></div>
+<section class="band plain" id="which">
+  <h2>Which one do you need?</h2>
+  <p class="lead">Start with Makeathing. Add the Studio when you want all your projects and printers in one place.</p>
+  <div class="which">
+    <article>
+      <div class="frame"><img src="../media/pi-roam.webp" width="1469" height="810" loading="lazy" alt="Pi Roam with a chat asking for a cable clip on the left and the finished clip in 3D on the right"></div>
+      <h3>Makeathing</h3>
+      <p>A 3D view for the chats you already have. Ask for something in any session, and the design opens next to the conversation.</p>
+      <dl><div><dt>Where it is</dt><dd>Beside the chat</dd></div><div><dt>What it’s for</dt><dd>Working on one design</dd></div><div><dt>You start by</dt><dd>Asking in a chat</dd></div><div><dt>Needs</dt><dd>Nothing else, it works alone</dd></div></dl>
+    </article>
+    <article>
+      <div class="frame"><img src="../media/shop-gallery.jpg" width="1200" height="750" loading="lazy" alt="Makeathing Studio with a glowing bobblehead in front, and an orrery and a robot next to it"></div>
+      <h3>Makeathing Studio</h3>
+      <p>An app that fills the whole window. Everything you’ve made is there as a 3D object, and so are your printers.</p>
+      <dl><div><dt>Where it is</dt><dd>Its own tile on Pi’s home</dd></div><div><dt>What it’s for</dt><dd>All your projects and printers</dd></div><div><dt>You start by</dt><dd>Picking a project, or New</dd></div><div><dt>Needs</dt><dd>Makeathing, to open a design</dd></div></dl>
+    </article>
   </div>
 </section>
 
 <section class="band" id="view">
-  <h2>Open one, and it’s live beside the chat</h2>
+  <h2>Makeathing: work on a design beside the chat</h2>
   <p class="lead">Change a size, pull it apart, press it to see what happens. To change something, pin a comment on the part. It arrives in the chat, and the agent knows which part you mean.</p>
-  <figure class="shot"><img src="../media/pi-roam.webp" width="1469" height="810" loading="lazy" alt="Pi Roam with a chat asking for a cable clip on the left and the finished clip on the right"><figcaption>One request: a clip for three USB cables, with one screw.</figcaption></figure>
   <div class="three">
     <figure><div class="frame"><img src="../media/patch-pi-design.webp" width="1032" height="711" loading="lazy" alt="The bobblehead in Design"></div><figcaption>Design: exact parts you can resize</figcaption></figure>
     <figure><div class="frame"><img src="../media/patch-pi-try.webp" width="1032" height="711" loading="lazy" alt="The bobblehead in Try it, glowing in a playroom"></div><figcaption>Try it: real physics in a real place</figcaption></figure>
@@ -100,28 +117,38 @@ footer span{margin-right:auto;max-width:70ch}
   </div>
 </section>
 
-<section class="band plain" id="install">
+<section class="band plain" id="studio">
+  <h2>Makeathing Studio: see everything you’ve made</h2>
+  <p class="lead">Swipe, drag or use the arrow keys. What comes to the front shows you how it moves: heads bobble, gears turn, doors open. Open a project, and you get the same 3D view with its chat.</p>
+  <div class="pair">
+    <div><div class="frame"><video class="loop" src="../media/shop-printers.mp4" poster="../media/shop-printers.jpg" width="1200" height="750" muted loop playsinline preload="none" aria-label="Three printers in Makeathing Studio. The enclosed ones open their doors, and all move the bed and the print head"></video></div>
+      <h3>Pick your printer</h3><p>Add yours from a list of the most common ones, with its nozzle and filament. Your agent designs for the one in use.</p></div>
+    <div><div class="frame"><img src="../media/shop-new.webp" width="1200" height="750" loading="lazy" alt="Makeathing Studio asking: What do you want to make?"></div>
+      <h3>Start with a sentence</h3><p>Say what it should be, and add a photo if that helps. The project opens with its 3D view and a chat about it.</p></div>
+  </div>
+</section>
+
+<section class="band" id="install">
   <div class="beside">
     <div>
       <h2>Install it</h2>
-      <p class="lead">You need Pi Roam 1.10 or later, Git, and Node 22.13 or later. There are two plugins: the 3D view, and the Print shop that opens it.</p>
+      <p class="lead">You need Pi Roam 1.10 or later, Git, and Node 22.13 or later. Pi asks before it installs a plugin.</p>
     </div>
     <ol class="do">
       <li><h3>Get Makeathing</h3><pre>git clone https://github.com/eraybasar/makeathing.git
 cd makeathing
 npm install && npm run build</pre></li>
-      <li><h3>Add both plugins</h3><p>Pi asks before it installs each one. Keep the folder: the plugins run from it.</p><pre>pi-roam plugin install ./plugins/pi-roam
-pi-roam plugin install ./plugins/pi-roam-print-shop</pre></li>
-      <li><h3>Open Print shop</h3><p>It has a tile on Pi’s home. The small house at its top right makes it the page Pi starts with.</p></li>
+      <li><h3>Add Makeathing</h3><p>Then ask for something in any chat. Keep the folder: the plugin runs from it.</p><pre>pi-roam plugin install ./plugins/pi-roam</pre></li>
+      <li><h3>Add Makeathing Studio, if you want the app too</h3><p>Open it from its tile on Pi’s home. The small house at its top right makes it the page Pi starts with.</p><pre>pi-roam plugin install ./plugins/pi-roam-studio</pre></li>
     </ol>
   </div>
 </section>
 
-<section class="band" id="trust">
+<section class="band plain" id="trust">
   <div class="trust">
     <h2>Good to know</h2>
     <div>
-      <p>Your designs stay in a folder on your computer, <code>~/Makeathing</code>, and open in any other agent too. Only the owner of a Pi sees its Print shop.</p>
+      <p>Your designs stay in a folder on your computer, <code>~/Makeathing</code>, and open in any other agent too. Only the owner of a Pi can use the Studio there.</p>
       <p>A design is a small program, and opening it runs it on your computer. Treat designs from others like any script.</p>
       <p>Strength, balance and motion are estimates. Have someone qualified check anything that carries people or could hurt someone.</p>
       <p>Makeathing is an independent project. It isn’t made or endorsed by the makers of Pi Roam or of the printers shown here.</p>

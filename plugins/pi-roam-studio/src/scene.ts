@@ -64,7 +64,7 @@ export class Scene {
 	/** Throws where the page can't draw in 3D. */
 	constructor(canvas: HTMLCanvasElement) {
 		const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true });
-		if (gl === null) throw new Error("print shop: no WebGL 2 here");
+		if (gl === null) throw new Error("makeathing studio: no WebGL 2 here");
 		this.#gl = gl;
 		this.#object = this.#program(OBJECT, PAINT);
 		this.#floor = this.#program(FLOOR, SHADOW);
@@ -199,7 +199,7 @@ export class Scene {
 		}
 		gl.linkProgram(program);
 		if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost())
-			throw new Error(`print shop: ${gl.getProgramInfoLog(program)}`);
+			throw new Error(`makeathing studio: ${gl.getProgramInfoLog(program)}`);
 		const known = new Map<string, WebGLUniformLocation | null>();
 		const at = (name: string) => {
 			if (!known.has(name)) known.set(name, gl.getUniformLocation(program, name));
