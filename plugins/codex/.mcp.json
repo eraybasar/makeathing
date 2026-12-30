@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "makeathing": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "makeathing@latest",
+        "mcp"
+      ],
+      "startup_timeout_sec": 120
+    }
+  }
+}

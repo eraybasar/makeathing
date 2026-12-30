@@ -1,0 +1,46 @@
+{
+  "name": "makeathing",
+  "version": "0.2.0",
+  "description": "Design, test and plan physical objects as exact 3D models, in a live viewer. Export files for 3D printing, laser cutting and CAD.",
+  "author": {
+    "name": "Makeathing",
+    "url": "https://makeathing.ai"
+  },
+  "homepage": "https://makeathing.ai",
+  "repository": "https://github.com/eraybasar/makeathing",
+  "license": "MIT",
+  "keywords": [
+    "3d-printing",
+    "cad",
+    "maker",
+    "3mf",
+    "stl",
+    "step",
+    "laser-cutting"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Makeathing",
+    "shortDescription": "Design things you can make",
+    "longDescription": "Say what you need, and watch it take shape in 3D in your browser.\n\nMakeathing turns your idea into an exact model with real sizes, designed for your printer and filament. Turn it round, look inside, drag its sizes, pin comments on parts, test balance, motion and strength, and follow the build step by step. Export 3MF, STL, STEP or DXF.\n\nRuns on your own computer. Needs Node 22.13 or later. Free and open source. Test results are estimates, not proof. Not for weapons or weapon parts.",
+    "developerName": "Makeathing",
+    "category": "Creativity",
+    "capabilities": [
+      "Design parametric 3D models",
+      "Check fit, balance and strength",
+      "Plan assembly and shopping",
+      "Export files for printing and CAD"
+    ],
+    "websiteURL": "https://makeathing.ai",
+    "defaultPrompt": [
+      "Design a headphone hook for the edge of my desk.",
+      "Make a desk tidy for pens, clips and sticky notes.",
+      "Design a phone stand that charges my phone upright."
+    ],
+    "brandColor": "#2457C5",
+    "brandColorDark": "#8FB0FF",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/logo.svg"
+  }
+}

@@ -64,10 +64,17 @@ This is the [Pi Roam plugin](https://github.com/eraybasar/makeathing/tree/main/p
 Needs Node 22.13 or later. One line adds it to Claude Code:
 
 ```bash
-claude mcp add makeathing -- npx -y makeathing mcp
+claude mcp add makeathing -- npx -y makeathing@latest mcp
 ```
 
-For Codex, start the line with `codex` instead. To have the `makeathing` command yourself as well:
+For Codex, add the plugin:
+
+```bash
+codex plugin marketplace add eraybasar/makeathing
+codex plugin add makeathing@makeathing
+```
+
+To have the `makeathing` command yourself as well:
 
 ```bash
 npm install -g makeathing
@@ -78,7 +85,7 @@ Then pick what your harness takes.
 **MCP**, for Claude Code, Claude Desktop, Codex, Cursor, VS Code, Gemini CLI, OpenCode, Zed and others. The usual form:
 
 ```json
-{ "mcpServers": { "makeathing": { "command": "npx", "args": ["-y", "makeathing", "mcp"] } } }
+{ "mcpServers": { "makeathing": { "command": "npx", "args": ["-y", "makeathing@latest", "mcp"] } } }
 ```
 
 **Skill and CLI**, for any agent with a shell:

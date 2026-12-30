@@ -88,6 +88,7 @@ Everything in [replicad](https://replicad.xyz) is on `k`, plus shortcuts:
 | `k.box(x, y, z, { at, round, center })` | base centred on `at`; `round: 4` rounds upright edges, `round: { all: 2 }` rounds all |
 | `k.cylinder(d, h, { at, axis })` `k.tube(outer, inner, h, …)` `k.sphere(d, { at })` | diameters, not radii |
 | `k.plate(points or drawing, thickness, { plane, origin, round })` | extrude an outline; `plane: 'XZ'` extrudes along -Y |
+| `k.draw([x, y]).lineTo([x, y]).threePointsArcTo(end, via).close()` | an outline with arcs, for `k.plate`. Points are pairs. Only the names ending in `To` take absolute points; `threePointsArc`, `line`, `hLine`, `vLine` take distances |
 | `k.lathe([[r, z], …])` | spin a profile about Z |
 | `k.gear({ teeth, module, width, bore })` | meshes at `(teethA + teethB) * module / 2`; turn one by half a tooth |
 | `k.hole(d, depth, at, axis)` | a tool to `.cut`; points down by default. Start just above the surface |

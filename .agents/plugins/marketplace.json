@@ -1,0 +1,12 @@
+{
+  "name": "makeathing",
+  "interface": { "displayName": "Makeathing" },
+  "plugins": [
+    {
+      "name": "makeathing",
+      "source": { "source": "local", "path": "./plugins/codex" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Creativity"
+    }
+  ]
+}

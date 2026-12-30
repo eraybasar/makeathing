@@ -36,9 +36,9 @@ export class Design {
   constructor(wanted, said = []) { this.at = Date.now(); this.wanted = wanted; this.said = new Map(said); this.waiting = new Set(); }
   get size() { return [...this.said.values()].reduce((s, r) => s + r.text.length + (r.pictures ?? []).reduce((n, p) => n + p.length, 0), 0); }
   tell(kind, report) { this.said.set(kind, { ...report, at: Date.now() }); for (const wake of [...this.waiting]) wake(); }
-  /** Everything asked for, or as much as came within `seconds`. Once the build is in, the rest gets a few seconds more and no longer: the agent should see the build. A build that failed ends the wait, as nothing else will come. */
+  /** Everything asked for, or as much as came within `seconds`. Once the build is in, the rest gets a few seconds more and no longer: the agent should see the build. An agent that asks again has seen it, and waits for the rest. A build that failed ends the wait, as nothing else will come. */
   async heard(seconds, grace = 6) {
-    const last = Date.now() + seconds * 1000, end = () => Math.min(last, (this.said.get('build')?.at ?? Infinity) + grace * 1000), done = () => this.said.get('build')?.failed || this.wanted.every((k) => this.said.has(k));
+    const last = Date.now() + seconds * 1000, known = this.said.has('build'), end = () => (known ? last : Math.min(last, (this.said.get('build')?.at ?? Infinity) + grace * 1000)), done = () => this.said.get('build')?.failed || this.wanted.every((k) => this.said.has(k));
     while (!done() && Date.now() < end()) await new Promise((ok) => { const wake = () => { clearTimeout(timer); this.waiting.delete(wake); ok(); }, timer = setTimeout(wake, Math.min(end() - Date.now(), 1000)); this.waiting.add(wake); });
     return { said: this.wanted.filter((k) => this.said.has(k)).map((k) => [k, this.said.get(k)]), missing: done() ? [] : this.wanted.filter((k) => !this.said.has(k)) };
   }
