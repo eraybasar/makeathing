@@ -19,7 +19,7 @@ That gives you the `makeathing` command. Then connect it in the way your harness
 - Claude Desktop, Cursor, VS Code, Gemini CLI, OpenCode, Zed and other MCP apps: run the command `npx` with the arguments `-y makeathing@latest mcp`, over stdio
 - An agent with a shell and skills: `makeathing skill --to ~/.claude/skills`, or the folder your skills live in
 - An agent with only a shell: run `makeathing guide` and follow it
-- Pi Roam: clone the repository, run `npm install && npm run build` in it, then `pi-roam plugin install ./plugins/pi-roam` and, for a gallery of projects and printers, `pi-roam plugin install ./plugins/pi-roam-print-shop`
+- Pi Roam: clone the repository, run `npm install && npm run build` in it, then `pi-roam plugin install ./plugins/pi-roam`. That is Makeathing, a live 3D view beside any chat, and it works alone. Makeathing Studio is a second plugin, an app of its own with all projects and printers. It needs the first one: `pi-roam plugin install ./plugins/pi-roam-studio`
 
 ## Use it
 
@@ -34,7 +34,7 @@ Strength, balance and motion are estimates. Nothing is proven until it is built,
 
 - [Agent guide](https://makeathing.ai/SKILL.md): everything needed to write a design: the file format, shapes, joints, electronics, tests and build steps
 - [Overview](https://makeathing.ai/index.md): the home page as Markdown
-- [Pi Roam](https://makeathing.ai/pi/index.md): the two plugins for Pi Roam and how to install them
+- [Pi Roam](https://makeathing.ai/pi/index.md): the two plugins for Pi Roam, how they differ, and how to install them
 - [README](https://raw.githubusercontent.com/eraybasar/makeathing/main/README.md): features, setup, examples and limits
 - [Everything in one file](https://makeathing.ai/llms-full.txt): this page, the overview and the agent guide
 
