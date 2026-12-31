@@ -4,7 +4,7 @@ import { dirname } from "node:path";
 import { pluginFile } from "@earendil-works/chord/plugins";
 import { type Ctx, defineFacet, invalid, type PiRoamPrincipal } from "@earendil-works/pi-roam/v1";
 import { admitOwner, ThingKinds } from "@earendil-works/pi-roam/v1/server";
-import { type Catalog, type Model, type Project, type Setups, Shop } from "./contract.ts";
+import { type Catalog, type Heard, type Link, type Model, type Project, type Setups, Shop } from "./contract.ts";
 import { DesignKind } from "./design.ts";
 import { messages } from "./messages.ts";
 import { designs, type InPi, make, real, start, temporary } from "./open.ts";
@@ -72,6 +72,10 @@ export default defineFacet((host) => {
 			return {
 				viewer,
 				projects: (_args, ctx) => list(ctx),
+				called: async ({ folder }, ctx) => {
+					await list(ctx);
+					return known.get(real(folder))?.name ?? null;
+				},
 				model: async ({ folder, again }, ctx) => {
 					await project(folder, ctx);
 					return shelf.ask<Model>("model", { folder, again: again === true });
@@ -80,6 +84,12 @@ export default defineFacet((host) => {
 				catalog: () => shelf.ask<Catalog>("catalog"),
 				keep: (setup) => shelf.ask<string>("keep", setup),
 				drop: ({ id }) => shelf.ask<null>("drop", { id }),
+				links: () => shelf.ask<Link[]>("links"),
+				nearby: () => shelf.ask<Heard[]>("nearby"),
+				link: ({ host, serial, code, name, printer }) =>
+					shelf.ask<string>("link", { host, serial, code, name, printer }),
+				unlink: ({ serial }) => shelf.ask<null>("unlink", { serial }),
+				picture: ({ serial }) => shelf.ask<string>("picture", { serial }),
 				choose: async ({ id, folder }, ctx) => {
 					if (folder !== undefined) await project(folder, ctx);
 					return shelf.ask<null>("choose", { id, folder });

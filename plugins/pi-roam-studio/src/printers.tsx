@@ -6,9 +6,10 @@ import { useState } from "react";
 import type { Catalog, Printer, Project, Setup, Setups } from "./contract.ts";
 import { Flow, type FlowItem } from "./flow.tsx";
 import { Emblem, FactStrip, printerIcon } from "./icons.tsx";
+import { Connect, connects, Live } from "./live.tsx";
 import { printerSolid } from "./printer-solid.ts";
 import styles from "./shop.module.css";
-import { type ShopAccess, usedBy } from "./shop-data.ts";
+import { type ShopAccess, usedBy, useLinks } from "./shop-data.ts";
 import { printerFacts, useWords } from "./words.ts";
 
 export const STEEL = "#5f7f9f";
@@ -68,6 +69,8 @@ export function Printers({ shop, setups, catalog, draft, onDraft, onChanged, pro
 		onChanged();
 		return answer.value;
 	};
+	const links = useLinks(shop);
+	const [connecting, setConnecting] = useState<string>();
 	const list = setups.list;
 	const found = list.findIndex(({ id }) => id === front);
 	const at = Math.max(0, found);
@@ -99,6 +102,7 @@ export function Printers({ shop, setups, catalog, draft, onDraft, onChanged, pro
 			</div>
 		);
 	const known = catalog?.printers.find(({ name }) => name === setup.printer.name);
+	const link = links.value?.find(({ printer }) => printer === setup.printer.name);
 	const use = async () => {
 		const done = await doing(async (ctx) => {
 			await shop.choose({ id: setup.id, ...(project === undefined ? {} : { folder: project.folder }) }, ctx);
@@ -120,63 +124,84 @@ export function Printers({ shop, setups, catalog, draft, onDraft, onChanged, pro
 				onAt={(n) => setFront(list[n]!.id)}
 				onOpen={() => void use()}
 			/>
-			<section aria-live="polite" className={styles.panel} data-printer={setup.printer.name}>
-				<Emblem name={printerIcon(setup.printer.chamber, setup.extras)} />
-				<div className={styles.about}>
-					<h2>
-						{setup.name || setup.printer.name}
-						{setup.id === inUse ? <span className={styles.badge}>{t("inUse")}</span> : null}
-					</h2>
-					{setup.name === "" ? null : <p>{setup.printer.name}</p>}
-					{setup.kept ? null : <p className={styles.when}>{t("usedLast")}</p>}
-					{error === undefined ? null : <ErrorLine text={error} />}
-				</div>
-				<div className={styles.acts}>
-					{setup.id === inUse ? null : (
-						<Button hierarchy="primary" onClick={() => void use()} pending={act.pending}>
-							{project === undefined ? t("use") : t("useFor", project.name)}
-						</Button>
-					)}
-					<div className={styles.pair}>
-						{known === undefined ? null : (
-							<Button
-								className={styles.glass}
-								hierarchy="tertiary"
-								onClick={() => {
-									const { id, name, tip, extras, filament } = setup;
-									onDraft({
-										...(setup.kept ? { id } : {}),
-										name,
-										printer: known.name,
-										tip,
-										extras,
-										filament,
-									});
-								}}
-							>
-								{setup.kept ? t("edit") : t("keepIt")}
+			{connecting === setup.printer.name ? (
+				<Connect
+					onDone={() => {
+						setConnecting(undefined);
+						links.again();
+					}}
+					printer={setup.printer.name}
+					shop={shop}
+				/>
+			) : (
+				<section aria-live="polite" className={styles.panel} data-printer={setup.printer.name}>
+					<Emblem name={printerIcon(setup.printer.chamber, setup.extras)} />
+					<div className={styles.about}>
+						<h2>
+							{setup.name || setup.printer.name}
+							{setup.id === inUse ? <span className={styles.badge}>{t("inUse")}</span> : null}
+						</h2>
+						{setup.name === "" ? null : <p>{setup.printer.name}</p>}
+						{setup.kept ? null : <p className={styles.when}>{t("usedLast")}</p>}
+						{error === undefined ? null : <ErrorLine text={error} />}
+					</div>
+					<div className={styles.acts}>
+						{setup.id === inUse ? null : (
+							<Button hierarchy="primary" onClick={() => void use()} pending={act.pending}>
+								{project === undefined ? t("use") : t("useFor", project.name)}
 							</Button>
 						)}
-						{setup.kept ? (
-							<ConfirmPopover
-								act={t("remove")}
-								onConfirm={async (ctx) => {
-									await shop.drop({ id: setup.id }, ctx);
-									onChanged();
-								}}
-								text={setup.id === setups.chosen ? t("removeUsed") : t("removeText")}
-								title={t("removeAsk")}
-								trigger={
-									<Button className={styles.glass} hierarchy="tertiary">
-										{t("remove")}
-									</Button>
-								}
-							/>
-						) : null}
+						<div className={styles.pair}>
+							{link !== undefined || links.value === undefined || !connects(setup.printer.name) ? null : (
+								<Button
+									className={styles.glass}
+									hierarchy="tertiary"
+									onClick={() => setConnecting(setup.printer.name)}
+								>
+									{t("connect")}
+								</Button>
+							)}
+							{known === undefined ? null : (
+								<Button
+									className={styles.glass}
+									hierarchy="tertiary"
+									onClick={() => {
+										const { id, name, tip, extras, filament } = setup;
+										onDraft({
+											...(setup.kept ? { id } : {}),
+											name,
+											printer: known.name,
+											tip,
+											extras,
+											filament,
+										});
+									}}
+								>
+									{setup.kept ? t("edit") : t("keepIt")}
+								</Button>
+							)}
+							{setup.kept ? (
+								<ConfirmPopover
+									act={t("remove")}
+									onConfirm={async (ctx) => {
+										await shop.drop({ id: setup.id }, ctx);
+										onChanged();
+									}}
+									text={setup.id === setups.chosen ? t("removeUsed") : t("removeText")}
+									title={t("removeAsk")}
+									trigger={
+										<Button className={styles.glass} hierarchy="tertiary">
+											{t("remove")}
+										</Button>
+									}
+								/>
+							) : null}
+						</div>
 					</div>
-				</div>
-				<FactStrip facts={printerFacts(setup, t)} />
-			</section>
+					<FactStrip facts={printerFacts(setup, t)} />
+					{link === undefined ? null : <Live key={link.serial} link={link} onGone={links.again} shop={shop} />}
+				</section>
+			)}
 		</>
 	);
 }

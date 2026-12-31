@@ -3,6 +3,7 @@ import { heat, scaleTop } from './codec.js';
 import { picture } from './raster.js';
 import { lengthNote } from './wiring.js';
 import { told } from './lint.js';
+import { clock } from './math.js';
 import { FILAMENTS, NEEDS, suited, usable, recommend } from './printers.js';
 const n = (v, d = 1) => (Number.isFinite(v) ? +v.toFixed(d) : 'over 100');
 const at = (p) => p.map((v) => n(v, 0)).join(', ');
@@ -65,6 +66,12 @@ export function stressed(r) {
 }
 export function simulated(list) {
   return list.map((r) => [`${r.verdict.toUpperCase()}: ${r.title}, ${r.seconds} s`, ...r.checks.map((c) => `${c.ok ? 'ok' : 'FAILS'}: ${c.what} (got ${n(c.got)})`), ...Object.entries(r.bodies).map(([k, b]) => `- ${k}: slid ${n(b.moved)} mm, dropped ${n(b.dropped)} mm, ${k in r.joints ? 'turns with its joint' : `leans ${n(b.tilt)} degrees`}`), ...Object.entries(r.joints).map(([k, v]) => `- joint ${k} at ${n(v)}`), r.settled == null ? 'Still moving at the end.' : `Came to rest after ${n(r.settled)} s.`, ...r.warnings.map((w) => `WARNING: ${w}`)].join('\n')).join('\n\n');
+}
+export function sliced(r) {
+  return [`Sliced by Bambu Studio for ${r.profile}, ${r.process}: ${clock(r.seconds)}, ${n(r.grams)} g in all.`,
+    ...r.plates.map((p, i) => `Plate ${i + 1}, ${p.name}: ${clock(p.seconds)}${p.layers ? `, ${p.layers} layers` : ''}, ${n(p.grams)} g (${p.parts.join(', ')})`),
+    ...r.spools.map((s) => `${s.material} ${s.color}: ${n(s.grams)} g, ${n(s.meters)} m, with "${s.profile}"${s.slot ? `. In the printer: ${s.slot}, ${s.loaded}${s.near ? '' : ', another colour'}` : ''}`),
+    ...r.warnings.map((w) => `WARNING: ${w}`), ...(r.tooBig.length ? [`TOO BIG, left out: ${r.tooBig.join(', ')}`] : []), 'An estimate by the slicer. Nothing has been sent to a printer.'].join('\n');
 }
 export function planned(p) {
   const l = [];

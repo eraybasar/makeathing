@@ -3,7 +3,7 @@
 
 import { type PlainAccess, useAction } from "@earendil-works/pi-roam/v1/web";
 import { useCallback, useEffect, useEffectEvent, useState } from "react";
-import type { Catalog, Model, Project, Setups, Shop } from "./contract.ts";
+import type { Catalog, Link, Model, Project, Setups, Shop } from "./contract.ts";
 import { type Solid, unpacked } from "./solid.ts";
 
 export type ShopAccess = PlainAccess<typeof Shop>;
@@ -14,7 +14,11 @@ const AGAIN_MS = 15_000;
 const AT_ONCE = 3;
 
 /** A list the shop answers, asked for now, whenever the page is looked at again, and every so often in between. */
-function useAsked<T>(ask: (ctx: never) => Promise<T>, own: ShopAccess): Loaded<T> & { readonly again: () => void } {
+function useAsked<T>(
+	ask: (ctx: never) => Promise<T>,
+	own: ShopAccess,
+	every = AGAIN_MS,
+): Loaded<T> & { readonly again: () => void } {
 	const action = useAction(own);
 	const [loaded, setLoaded] = useState<Loaded<T>>({});
 	const load = useEffectEvent(async () => {
@@ -34,18 +38,25 @@ function useAsked<T>(ask: (ctx: never) => Promise<T>, own: ShopAccess): Loaded<T
 			if (document.visibilityState === "visible") void load();
 		};
 		void load();
-		const timer = setInterval(look, AGAIN_MS);
+		const timer = setInterval(look, every);
 		document.addEventListener("visibilitychange", look);
 		return () => {
 			clearInterval(timer);
 			document.removeEventListener("visibilitychange", look);
 		};
-	}, [turn]);
+	}, [turn, every]);
 	return { ...loaded, again: useCallback(() => setTurn((n) => n + 1), []) };
 }
 
 export const useProjects = (shop: ShopAccess) => useAsked<Project[]>((ctx) => shop.projects({}, ctx), shop);
 export const useSetups = (shop: ShopAccess) => useAsked<Setups>((ctx) => shop.setups({}, ctx), shop);
+
+/** The connected printers, looked at often: a print moves on. */
+export const useLinks = (shop: ShopAccess) => useAsked<Link[]>((ctx) => shop.links({}, ctx), shop, 5_000);
+
+/** The name of the project in `folder`, also after its agent gave it another; `null` where it is none. */
+export const useCalled = (shop: ShopAccess, folder: string) =>
+	useAsked<string | null>((ctx) => shop.called({ folder }, ctx), shop);
 
 export const useCatalog = (shop: ShopAccess) => useAsked<Catalog>((ctx) => shop.catalog({}, ctx), shop);
 
@@ -71,6 +82,9 @@ export const lastFront = {
 	/** Its model, to show while its 3D view starts. */
 	solid: () => (front === undefined ? undefined : models.get(front)?.solid),
 };
+
+/** What the last model made of `folder` calls it, to show until the shop says. */
+export const titleOf = (folder: string): string | undefined => models.get(folder)?.facts?.title;
 
 /** The next project to ask a model for: the made ones first, then the nearest to the front. */
 export function nextModel(

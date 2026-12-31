@@ -12,16 +12,19 @@ import {
 	homePath,
 	navigate,
 	type Target,
+	useHeld,
 	useLinks,
+	useMe,
 	type ViewRoute,
 } from "@earendil-works/pi-roam/v1/web";
 import { SessionFrame } from "@earendil-works/pi-roam/v1/web/coding";
 import { useEffect, useState } from "react";
-import { ShopApp } from "./contract.ts";
+import { Shop, ShopApp } from "./contract.ts";
+import { DesignKind } from "./design.ts";
 import { Flow } from "./flow.tsx";
 import type { ShopRoute } from "./route.ts";
 import styles from "./shop.module.css";
-import { lastFront } from "./shop-data.ts";
+import { lastFront, type ShopAccess, titleOf, useCalled } from "./shop-data.ts";
 import { useWords } from "./words.ts";
 
 type Props = {
@@ -59,7 +62,9 @@ export function ProjectScreen({ target, path, route }: Props) {
 				>
 					{t("back")}
 				</Button>
-				<strong>{place?.name}</strong>
+				<strong>
+					<Title place={place?.name ?? ""} target={target} />
+				</strong>
 				<span className={styles.end}>
 					{session === undefined ? null : (
 						<Button
@@ -104,4 +109,26 @@ export function ProjectScreen({ target, path, route }: Props) {
 			) : null}
 		</div>
 	);
+}
+
+type TitleProps = { readonly target: Props["target"]; readonly place: string };
+/** The project's own name. `place`, the session its design is in, may be about something else: it stands in only where the shop is not for the reader. */
+function Title({ target, place }: TitleProps) {
+	const me = useMe();
+	const owner = me?.kind === "person" && me.owner;
+	const shop = useHeld(Shop, owner ? {} : undefined, NOTHING);
+	const design = useHeld(DesignKind.contract, { workspace: target.workspace, thing: target.thing as never }, FOLDER);
+	if (me === undefined) return null;
+	if (!owner || [shop, design].some(({ kind }) => kind === "failed" || kind === "unavailable")) return place;
+	if (shop.kind !== "ready" || design.kind !== "ready") return null;
+	const { folder } = design.held.data;
+	return <Called folder={folder} key={folder} place={place} shop={shop.held.plain} />;
+}
+const NOTHING = [] as const;
+const FOLDER = ["folder"] as const;
+
+type CalledProps = { readonly shop: ShopAccess; readonly folder: string; readonly place: string };
+function Called({ shop, folder, place }: CalledProps) {
+	const { value, error } = useCalled(shop, folder);
+	return value ?? titleOf(folder) ?? (value === null || error !== undefined ? place : null);
 }

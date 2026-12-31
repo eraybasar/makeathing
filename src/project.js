@@ -7,6 +7,7 @@ import { run, Warm } from './run.js';
 import { Core } from './core.js';
 import { settle } from './printers.js';
 import { readSketch } from './sketch.js';
+import { fitted, machine, slice, studio } from './studio.js';
 
 const STARTER = `// Millimetres, Z up. Params become sliders in the viewer.
 export const params = {
@@ -59,6 +60,20 @@ export class Project extends Core {
     if (s.printer) try { const home = process.env.MAKEATHING_HOME ?? kept(os.homedir()); fs.mkdirSync(home, { recursive: true }); fs.writeFileSync(path.join(home, 'setup.json'), JSON.stringify({ printer: s.printer, extras: s.extras, filament: s.filament }, null, 1)); } catch { /* only a convenience */ }
     return s;
   }
+  /** Named sets of sizes the person kept: [{ name, values }]. */
+  get presets() { return this.json('presets.json', []); }
+  keepPreset(name, values) { const n = String(name ?? '').trim().slice(0, 40); if (!n) throw new Error('Give it a name.'); this.save('presets.json', [...this.presets.filter((p) => p.name !== n), { name: n, values }]); return n; }
+  dropPreset(name) { this.save('presets.json', this.presets.filter((p) => p.name !== name)); }
+  /** The nozzle and the filaments in their printer, as far as Makeathing Studio was told: { tip, loaded }. */
+  atPrinter(printer) {
+    const read = (f) => { try { return JSON.parse(fs.readFileSync(path.join(process.env.MAKEATHING_HOME ?? kept(os.homedir()), f), 'utf8')); } catch { return null; } }, k = read('printers.json'), own = (k?.list ?? []).filter((s) => s.printer?.name === printer.name), seen = read('loaded.json')?.[printer.name];
+    return { tip: (own.find((s) => s.id === k.chosen) ?? own[0])?.tip ?? 0.4, loaded: seen && Date.now() - new Date(seen.at) < 864e5 ? seen.spools : [] };
+  }
+  fitted(list, printer, title) { return fitted(list, printer, { title, ...this.atPrinter(printer) }); }
+  /** What slicing says: time, layers and grams by plate. Needs Bambu Studio on this computer. */
+  async slice({ printer, supports, tip } = {}) { if (!studio()) await slice(); const d = await this.build(this.values, { fine: true }), on = printer ?? this.bed(d), at = this.atPrinter(on); return slice(d, on, { supports, ...at, tip: tip ?? at.tip }); }
+  /** Whether that can be asked here for this printer. */
+  slices(printer) { try { return !!studio() && !!machine(printer, this.atPrinter(printer).tip); } catch { return false; } }
   setValues(v) { this.save('values.json', v); }
   /** The same build from a process that stays running and remembers unchanged parts. quick: leave the overlap check for later. */
   rebuild({ quick = false } = {}) { return (this.warm ??= new Warm(this.dir)).run({ op: 'build', quick, values: this.values, looks: this.looks, setup: this.setup }); }

@@ -26,6 +26,14 @@ const place = (v, what) => { if (v != null && !SETTINGS.includes(v)) throw new E
 const list = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const vec = (v, what) => { if (!Array.isArray(v) || v.length !== 3 || !v.every(Number.isFinite)) throw new Error(`${what} must be three numbers, got ${JSON.stringify(v)}.`); return v; };
 
+/** How full a part is printed, 0 to 1. Nothing: as the slicer usually does. */
+const full = (v, id) => { if (v == null) return null; if (typeof v !== 'number' || !(v >= 0 && v <= 1)) throw new Error(`${id}: infill is a share from 0 to 1, where 1 is solid.`); return v; };
+/** The design's own named sets of sizes, only those that fit its sliders. */
+const presetsOf = (source, params) => Object.entries(source.presets ?? {}).map(([name, set]) => {
+  if (!set || typeof set !== 'object') throw new Error(`Preset "${name}" should be sizes by name, like { width: 40 }.`);
+  for (const id of Object.keys(set)) if (!params.some((p) => p.id === id)) throw new Error(`Preset "${name}" sets "${id}", which is not in params.`);
+  return { name, values: { ...set } };
+});
 /** Asks the design for its parts. source: the design's module. */
 async function evaluate({ values, setup }, { k, source }) {
   if (typeof source.default !== 'function') throw new Error('design.mjs must `export default` a function (params, k) => ({ parts, ... }).');
@@ -37,7 +45,7 @@ async function evaluate({ values, setup }, { k, source }) {
   k.setup = { printer: setup?.printer ? { name: setup.printer.name, size: [...setup.printer.size] } : null, filament: setup?.filament ?? null };
   const made = await source.default(Object.fromEntries(params.map((p) => [p.id, p.value])), k);
   if (!made?.parts || !Object.keys(made.parts).length) throw new Error('The design returned no parts.');
-  return { made, params };
+  return { made, params, presets: presetsOf(source, params) };
 }
 
 /** Made another way than it was drawn for: what about the shape no longer suits. */
@@ -55,7 +63,7 @@ function refit(p, parts, instances) {
 
 /** One job on a design: build, check, stress or export. memory: solids remembered from the run before, if any. */
 export async function build(job, { R, k, source, memory = null }) {
-  volumeOf = R.measureVolume; const { made, params } = await evaluate(job, { k, source });
+  volumeOf = R.measureVolume; const { made, params, presets } = await evaluate(job, { k, source });
   for (const p of Object.values(made.parts)) if (p && !p.mesh && p.material == null && (p.make ?? 'print') === 'print') p.material = job.setup?.filament ?? 'PLA';
   const look = (id) => { const own = made.parts[id], l = { ...job.looks?.[id] }; if (own.make === 'buy') delete l.material; /* a bought part is what the shop sells */ const drawn = own.make ?? 'print', make = drawn !== 'buy' && PICKS.includes(l.make) ? l.make : drawn, from = make === 'print' ? [job.setup?.filament ?? 'PLA'] : MAKES[make].from; return { make, material: Object.hasOwn(MATERIALS, l.material) ? l.material : make !== drawn && !suits(make, material(own.material).name) ? from[0] : own.material, color: /^#[\da-f]{6}$/i.test(l.color) ? l.color : Object.hasOwn(MATERIALS, l.material) ? undefined : own.color, chosen: !!(l.material || l.color || make !== drawn) }; };
   const warnings = [], odd = [], shapes = {}, instances = [], parts = [];
@@ -79,7 +87,7 @@ export async function build(job, { R, k, source, memory = null }) {
     if (pieces > 1) warnings.push(`${id} is ${pieces} separate pieces: join them, or make them separate parts.`);
     const spots = p.placements ?? [{ at: p.at, rotate: p.rotate }];
     spots.forEach((s, i) => instances.push({ id: spots.length > 1 ? `${id}#${i + 1}` : id, part: id, matrix: placement({ at: vec(s.at ?? [0, 0, 0], `${id}: at`), rotate: vec(s.rotate ?? [0, 0, 0], `${id}: rotate`) }), joint: null }));
-    parts.push({ id, key, label: p.label ?? id.replace(/[_-]/g, ' '), count: spots.length, material: mat.name, density: mat.density, color: chose.color ?? mat.color, chosen: chose.chosen, drawn: { make: p.make ?? 'print', material: drawn.name, color: p.color ?? drawn.color }, make, stock: p.stock, buy: p.buy, note: p.note, printRotate: p.printRotate ?? best?.rotate, lies: p.printRotate ? 'asked' : best && !best.asDrawn ? 'turned' : 'drawn', support: p.support, loose: !!p.loose, stretch: p.stretch ?? null, translucent: !!p.translucent, pieces, volume, mass: (volume * mat.density) / 1000, centre, box, mesh, edges, flaws: make === 'buy' ? [] : memory ? memory.fact(`${key}|flaws`, () => flaws(mesh)) : flaws(mesh), flat: make === 'buy' ? null : sheet({ mesh, box }) });
+    parts.push({ id, key, label: p.label ?? id.replace(/[_-]/g, ' '), count: spots.length, material: mat.name, density: mat.density, color: chose.color ?? mat.color, chosen: chose.chosen, drawn: { make: p.make ?? 'print', material: drawn.name, color: p.color ?? drawn.color }, make, stock: p.stock, buy: p.buy, note: p.note, printRotate: p.printRotate ?? best?.rotate, lies: p.printRotate ? 'asked' : best && !best.asDrawn ? 'turned' : 'drawn', support: p.support, infill: full(p.infill, id), loose: !!p.loose, stretch: p.stretch ?? null, translucent: !!p.translucent, pieces, volume, mass: (volume * mat.density) / 1000, centre, box, mesh, edges, flaws: make === 'buy' ? [] : memory ? memory.fact(`${key}|flaws`, () => flaws(mesh)) : flaws(mesh), flat: make === 'buy' ? null : sheet({ mesh, box }) });
   }
   // A part can sit `on` another: its at and rotate are then in that part's own axes.
   for (const i of instances) i.on = made.parts[i.part].on ?? null; const settle = (i, seen = []) => { if (!i.on) return i.matrix; if (seen.includes(i.id)) throw new Error(`"${i.id}" is on itself.`); const base = instances.find((q) => q.id === i.on) ?? instances.find((q) => q.part === i.on); if (!base) throw new Error(`Part "${i.part}" is on "${i.on}", which is not a part.`); const m = settle(base, [...seen, i.id]); i.on = null; return (i.matrix = compose(m, i.matrix)); };
@@ -109,7 +117,7 @@ export async function build(job, { R, k, source, memory = null }) {
   }
   const { wires, guides } = readWires(made, parts, instances, joints);
   const broken = parts.flatMap((p) => { const f = p.flaws; delete p.flaws; return f.map((q) => ({ part: p.id, level: 'error', ...q })); });
-  const design = { title: made.title ?? 'Untitled', about: made.about ?? '', desk: desk(made.desk), setting: place(made.setting, 'setting'), params, parts, instances, joints, scenes: made.scenes ?? {}, tests: made.tests ?? {}, plan: made.plan ?? {}, risks: list(made.risks), view: made.view ? vec(made.view, 'view') : null, wires, guides, warnings, flaws: broken };
+  const design = { title: made.title ?? 'Untitled', about: made.about ?? '', desk: desk(made.desk), setting: place(made.setting, 'setting'), params, presets, parts, instances, joints, scenes: made.scenes ?? {}, tests: made.tests ?? {}, plan: made.plan ?? {}, risks: list(made.risks), view: made.view ? vec(made.view, 'view') : null, wires, guides, warnings, flaws: broken };
   for (const [id, q] of Object.entries(design.scenes)) place(q?.setting, `scene "${id}": setting`);
   { const a = audit(design), f = forgotten(design); design.power = a.power; warnings.push(...a.notes); if (f.length) warnings.push(`The steps never mention ${f.join(', ')}. Every part needs a step that puts it in.`); }
   warnings.push(...loose(design, made.touching));

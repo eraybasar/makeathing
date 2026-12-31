@@ -11,3 +11,7 @@
 | @modelcontextprotocol/ext-apps, with @modelcontextprotocol/client and core (Apache-2.0) inside it | MIT | The viewer's side of the MCP Apps protocol, bundled in `dist/widget.js` |
 
 `dist/LICENSES.txt` holds their licence texts. `dist/app.js`, `dist/widget.js`, `dist/worker.js`, and any page made with "Page to share", contain the bundled packages above. OpenCascade is never part of a shared page, nor of any file in `dist`.
+
+## Ideas
+
+The Bambu Studio project file, slicing from the command line and the live view of a printer follow ideas from [pi-3d-printing](https://github.com/mitsuhiko/pi-3d-printing) by mitsuhiko. None of its code is used. Bambu Studio is a program of its own that Makeathing starts if it is installed; nothing of it is included. Makeathing is not affiliated with Bambu Lab.
