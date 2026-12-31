@@ -106,7 +106,7 @@ Start with Makeathing. Add the Studio when you want all your projects and printe
 | Folder | `plugins/pi-roam` | `plugins/pi-roam-studio` |
 
 - **Makeathing.** Change sizes, take a design apart, try it, follow the build. A comment pinned on a part arrives in the chat, and the agent knows which part is meant.
-- **Makeathing Studio.** Projects and printers are 3D objects, and what comes to the front shows how it moves. Start a project with a sentence, and pick the printer agents design for. An opened project has the same 3D view, with its chat.
+- **Makeathing Studio.** Projects and printers are 3D objects, and what comes to the front shows how it moves. Start a project with a sentence, and pick the printer agents design for. An opened project has the same 3D view, with its chat. It can also connect to a Bambu Lab printer on your network and show progress, temperatures and loaded filaments. It only looks, and is not yet tried on a real printer.
 
 ## Install
 
@@ -389,6 +389,10 @@ The viewer plays the plan as a film that can be scrubbed: the beds print, the pa
 - `up`: which side of the work faces up, such as `'-z'` to turn it over for the feet.
 
 One kind of joint per step. Glue goes in its own step, with the dry fit before it. Order the steps so hands and tools can reach. Printed parts go on beds in a 3MF by themselves, sawn parts become a cut list, and `buy` parts a shopping list.
+
+`infill` on a printed part says how full it is, 0 to 1: `infill: 1` makes pins, clips and thin loaded parts solid. It goes into the Bambu Studio project. In a plain 3MF the slicer decides, so tell them.
+
+If Bambu Studio is on their computer, `slice` gives the real time, layers and grams for each plate and catches parts that do not slice: run it before you call a print ready. `export` with format `bambu` writes one project with every plate, filament and setting. Without it, say that the numbers are guesses.
 
 ## Design well
 

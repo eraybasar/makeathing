@@ -255,6 +255,10 @@ The viewer plays the plan as a film that can be scrubbed: the beds print, the pa
 
 One kind of joint per step. Glue goes in its own step, with the dry fit before it. Order the steps so hands and tools can reach. Printed parts go on beds in a 3MF by themselves, sawn parts become a cut list, and `buy` parts a shopping list.
 
+`infill` on a printed part says how full it is, 0 to 1: `infill: 1` makes pins, clips and thin loaded parts solid. It goes into the Bambu Studio project. In a plain 3MF the slicer decides, so tell them.
+
+If Bambu Studio is on their computer, `slice` gives the real time, layers and grams for each plate and catches parts that do not slice: run it before you call a print ready. `export` with format `bambu` writes one project with every plate, filament and setting. Without it, say that the numbers are guesses.
+
 ## Design well
 
 - Shape follows how it is made. Prints: flat face down, no walls under 1.2 mm, slopes under 45 degrees, holes and pegs with a fit. Best is a part that needs no support: `check` says how each one lies, what would hang in the air and why. Reshape or split it if you can. What still needs support gets break-away walls in the 3MF and STL by itself, so tell them to leave the slicer's own supports off, and where to snap them away. Laser: flat sheets, tabs and slots. Saw: straight cuts, stock sizes, few parts.
