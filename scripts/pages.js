@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-const NAMES = ['privacy', 'terms', 'support'], DATE = '28 December 2026'; // change it whenever the text changes
+const NAMES = ['privacy', 'terms', 'support'], DATE = '1 January 2027'; // change it whenever the text changes
 const safe = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const inline = (t) => safe(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>');
 /** As much Markdown as those pages use: headings, paragraphs, lists and tables. */
