@@ -81,6 +81,12 @@ test('a picture that cannot be taken as asked does not cost the build', async ()
   assert.doesNotMatch((await b.report('build', { views: ['front'] })).text, /usual one/);
 });
 
+test('a part in pieces is told where it comes apart', async () => {
+  const b = backend(kernel, load), says = async (shape) => { await b.set({ code: one(shape) }); return (await b.report('build')).text; };
+  assert.match(await says('k.box(40, 20, 10).fuse(k.box(10, 10, 10, { at: [0, 0, 13] }))'), /WARNING: a is 2 separate pieces: the biggest spans x -20 to 20, y -10 to 10, z 0 to 10; another spans x -5 to 5, y -5 to 5, z 13 to 23, 3 mm away from it\. Join them/);
+  assert.match(await says('k.box(40, 20, 10).fuse(k.box(10, 10, 10, { at: [25, 15, 10] }))'), /only touching it/); assert.doesNotMatch(await says('k.box(40, 20, 10)'), /separate pieces/);
+});
+
 test('a coarse stress test counts itself down and never asks for a thicker part', async () => {
   // A 3.1 mm arm with 0.3 kg at its end: a beam, so the margin is known. 45 MPa over M / W.
   const arm = (kg, t = 3.1) => `export default (p, k) => ({ title: 'Arm', parts: { arm: { shape: k.box(40, 10, 60, { at: [0, 5, 0] }).fuse(k.box(40, 80, ${t}, { at: [0, 40, 27.3] })), make: 'print', material: 'PETG', printRotate: [0, 90, 0] } }, tests: { a: { part: 'arm', fix: '-y', loads: [{ at: { box: [[-20, 74, 20], [20, 80, 40]], side: '+z' }, kg: ${kg} }], margin: 2 } } });`;

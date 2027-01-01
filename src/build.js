@@ -78,13 +78,13 @@ export async function build(job, { R, k, source, memory = null }) {
     const tolerance = job.fine ? 0.02 : 0.08, key = memory ? `${memory.name(shape)}${job.fine ? 'f' : ''}` : undefined;
     const measure = () => {
       const m = shape.mesh({ tolerance, angularTolerance: job.fine ? 0.1 : 0.25 }), e = shape.meshEdges({ tolerance, angularTolerance: 0.25 }), props = R.measureShapeVolumeProperties(shape), [lo, hi] = shape.boundingBox.bounds;
-      return { volume: props.volume, centre: [...props.centerOfMass], pieces: [...R.iterTopo(shape.wrapped, 'solid')].length, box: [[...lo], [...hi]], mesh: { positions: new Float32Array(m.vertices), normals: new Float32Array(m.normals), indices: new Uint32Array(m.triangles) }, edges: new Float32Array(e.lines) };
+      return { volume: props.volume, centre: [...props.centerOfMass], pieces: apartness(R, shape), box: [[...lo], [...hi]], mesh: { positions: new Float32Array(m.vertices), normals: new Float32Array(m.normals), indices: new Uint32Array(m.triangles) }, edges: new Float32Array(e.lines) };
     };
-    const { volume, centre, pieces, box, mesh, edges } = memory ? memory.fact(key, measure) : measure();
+    const { volume, centre, pieces: { count: pieces, where }, box, mesh, edges } = memory ? memory.fact(key, measure) : measure();
     // How it lies on the bed: as the design says, or the way that needs least support. Always worked out from the same mesh, so the picture and the file agree.
     const bed = job.setup?.printer?.size, rough = () => { if (!job.fine) return mesh; const m = shape.mesh({ tolerance: 0.08, angularTolerance: 0.25 }); return { positions: new Float32Array(m.vertices), indices: new Uint32Array(m.triangles) }; }, choose = () => lie(rough(), bed), best = make !== 'print' || p.printRotate ? null : memory ? memory.fact(`${memory.name(shape)}|lie|${bed}`, choose) : choose();
     if (!(volume > 0)) throw new Error(`Part "${id}" has no volume.`);
-    if (pieces > 1) warnings.push(`${id} is ${pieces} separate pieces: join them, or make them separate parts.`);
+    if (pieces > 1) warnings.push(`${id} is ${pieces} separate pieces${where}. Join them by making each run at least 1 mm into the next, or make them separate parts.`);
     const spots = p.placements ?? [{ at: p.at, rotate: p.rotate }];
     spots.forEach((s, i) => instances.push({ id: spots.length > 1 ? `${id}#${i + 1}` : id, part: id, matrix: placement({ at: vec(s.at ?? [0, 0, 0], `${id}: at`), rotate: vec(s.rotate ?? [0, 0, 0], `${id}: rotate`) }), joint: null }));
     parts.push({ id, key, label: p.label ?? id.replace(/[_-]/g, ' '), count: spots.length, material: mat.name, density: mat.density, color: chose.color ?? mat.color, chosen: chose.chosen, drawn: { make: p.make ?? 'print', material: drawn.name, color: p.color ?? drawn.color }, make, stock: p.stock, buy: p.buy, note: p.note, printRotate: p.printRotate ?? best?.rotate, lies: p.printRotate ? 'asked' : best && !best.asDrawn ? 'turned' : 'drawn', support: p.support, infill: full(p.infill, id), loose: !!p.loose, stretch: p.stretch ?? null, translucent: !!p.translucent, pieces, volume, mass: (volume * mat.density) / 1000, centre, box, mesh, edges, flaws: make === 'buy' ? [] : memory ? memory.fact(`${key}|flaws`, () => flaws(mesh)) : flaws(mesh), flat: make === 'buy' ? null : sheet({ mesh, box }) });
@@ -211,6 +211,15 @@ function clashes(design, shapes, values, touching = []) {
     } catch { out.push({ a: A.i.id, b: B.i.id, volume: 0, unknown: true }); }
   }
   return out;
+}
+/** How many solids a shape is, and, if it should have been one, where each lies and how far the smaller ones are from the biggest. */
+function apartness(R, shape) {
+  const all = [...R.iterTopo(shape.wrapped, 'solid')], count = all.length; if (count < 2 || count > 6) return { count, where: '' };
+  try {
+    const mm = (v) => +v.toFixed(1) || 0, solids = all.map((s) => { const q = new R.Solid(s); return { q, size: R.measureVolume(q), box: q.boundingBox.bounds }; }).sort((a, b) => b.size - a.size);
+    const spans = ({ box: [lo, hi] }) => ['x', 'y', 'z'].map((n, k) => `${n} ${mm(lo[k])} to ${mm(hi[k])}`).join(', ');
+    return { count, where: `: the biggest spans ${spans(solids[0])}; ${solids.slice(1).map((s) => { const gap = R.measureDistanceBetween(solids[0].q, s.q); return `another spans ${spans(s)}, ${gap < 0.01 ? 'only touching it' : `${gap < 0.1 ? 'under 0.1' : mm(gap)} mm away from it`}`; }).join('; ')}` };
+  } catch { return { count, where: '' }; }
 }
 let volumeOf; // replicad's, set with each job: this file must not load the kernel itself
 /** What to say when the kernel fails with a bare number instead of a reason. */

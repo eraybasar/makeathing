@@ -60,7 +60,7 @@ export function stressed(r) {
     `Bends ${n(r.bend, 2)} mm${r.maxBend != null ? `, limit ${r.maxBend}` : ''}.`];
   if (r.contactPeak > r.peak * 1.3) l.push(`Right at the clamp or load patch it reads ${n(r.contactPeak)} MPa. That comes partly from the idealised contact, and is not in the margin.`);
   if (r.rough && r.verdict === 'estimated pass') l.push(`Its thinnest wall is only ${r.wallCells} cells across, so this reads it roughly. Counted down for that, the margin is still ${n(r.rough.margin, 2)}. The part need not be thicker.`);
-  if (r.verdict === 'estimated pass' && (r.rough?.margin ?? r.margin) > 10 * r.need) l.push('That is far more than it needs. If size, weight or filament matter, make it slimmer and test again.');
+  if (r.verdict === 'estimated pass' && (r.rough?.margin ?? r.margin) > 10 * r.need) l.push('That is far more than it needs: plastic and time are wasted. Make it slimmer and test again, or tell them so and offer a slimmer one.');
   for (const x of r.limits) l.push(`FAILS: ${x}.`); for (const x of r.doubts) l.push(`UNSURE: ${x}.`);
   if (r.assumes) l.push(`Assumes: ${r.assumes}`);
   l.push(`${r.cells} cells, ${r.wallCells} across the thinnest wall. One part, steady load. Leaves out joints, screws, impact, fatigue and heat.`);
