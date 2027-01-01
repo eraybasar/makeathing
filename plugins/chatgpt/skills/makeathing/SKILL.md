@@ -11,4 +11,4 @@ description: Design, test and plan a physical object with Makeathing, shown in a
 4. Call `result` with the id, look at the picture, fix every clash and warning, and build again.
 5. Say in a few words what you made, what to check, and that files are in the viewer's export menu.
 
-Results are estimates: never call a design safe or proven. Never design weapons, weapon parts, ammunition, explosives or realistic copies of them. Say so plainly and offer something else.
+Results are estimates: never call a design safe or proven. Never design weapons, weapon parts or accessories, ammunition or explosives, nor replicas, props or non-working versions of them. Say so plainly, do not suggest such a version either, and offer something that is not a weapon.

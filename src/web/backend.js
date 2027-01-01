@@ -43,7 +43,10 @@ export function backend(kernel, load, tell = () => {}) {
   const plain = (text) => text.replace(/ \(kept in \.makeathing\/\w+\.json, over design\.mjs\)/g, '').replaceAll('design.mjs', 'the design');
   /** What the agent would have been told by the same tool on a computer: { text, pictures, failed }. */
   const reports = {
-    async build(view = {}) { await finish(); if (!state) await rebuild(); if (!state.design || state.error) return { failed: true, text: `${state.design ? 'The last change did not build' : 'This design does not build yet'}.\n${state.error}` }; return { text: plain(say.built(state.design, p.setup)), pictures: [p.look(state.design, view).toString('base64')] }; },
+    async build(view = {}) { await finish(); if (!state) await rebuild(); if (!state.design || state.error) return { failed: true, text: `${state.design ? 'The last change did not build' : 'This design does not build yet'}.\n${state.error}` }; let shot, note = '';
+      // A picture that cannot be taken as asked is no reason to lose the build: take the usual one, and say so.
+      try { shot = p.look(state.design, view); } catch (e) { shot = p.look(state.design, {}); note = `\nThe picture is the usual one, because: ${e.message}`; }
+      return { text: plain(say.built(state.design, p.setup)) + note, pictures: [shot.toString('base64')] }; },
     async check() { return { text: plain(say.checked(await p.check())) }; },
     async plan() { return { text: say.planned(p.plan(state.design)) }; },
     async simulate() { const r = await p.simulate(); return { text: say.simulated(r), failed: r.some((q) => q.verdict === 'fail') }; },

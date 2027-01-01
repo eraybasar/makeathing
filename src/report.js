@@ -59,6 +59,8 @@ export function stressed(r) {
     `Highest stress ${n(r.peak)} MPa near ${at(r.peakAt)}, against ${n(r.strength * r.infill)} MPa${r.infill < 1 ? ` (${r.strength} at ${n(r.infill * 100, 0)} % infill)` : ''}. Margin ${n(r.margin, 2)}, needs ${r.need}.${Number.isFinite(r.layerMargin) ? ` Between printed layers the margin is ${n(r.layerMargin, 2)}.` : ''}`,
     `Bends ${n(r.bend, 2)} mm${r.maxBend != null ? `, limit ${r.maxBend}` : ''}.`];
   if (r.contactPeak > r.peak * 1.3) l.push(`Right at the clamp or load patch it reads ${n(r.contactPeak)} MPa. That comes partly from the idealised contact, and is not in the margin.`);
+  if (r.rough && r.verdict === 'estimated pass') l.push(`Its thinnest wall is only ${r.wallCells} cells across, so this reads it roughly. Counted down for that, the margin is still ${n(r.rough.margin, 2)}. The part need not be thicker.`);
+  if (r.verdict === 'estimated pass' && (r.rough?.margin ?? r.margin) > 10 * r.need) l.push('That is far more than it needs. If size, weight or filament matter, make it slimmer and test again.');
   for (const x of r.limits) l.push(`FAILS: ${x}.`); for (const x of r.doubts) l.push(`UNSURE: ${x}.`);
   if (r.assumes) l.push(`Assumes: ${r.assumes}`);
   l.push(`${r.cells} cells, ${r.wallCells} across the thinnest wall. One part, steady load. Leaves out joints, screws, impact, fatigue and heat.`);

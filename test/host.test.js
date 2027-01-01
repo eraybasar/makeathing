@@ -65,7 +65,7 @@ test('the server shows designs, keeps what their viewers found, and runs none of
   const again = Date.now(); await host.shown.heard(id, 1.5, 0); assert.ok(Date.now() - again > 1400, 'asking again waits'); // or it would ask over and over
   await call('report', { id, kind: 'plan', text: 'Buy: screws' }); await call('report', { id, kind: 'check', text: 'No concerns found.' }); const all = (await call('result', { id })).content; assert.deepEqual(all.map((q) => q.type), ['text', 'image', 'text', 'text']); assert.match(all[2].text, /No concerns/); assert.match(all[3].text, /screws/);
   // A build that failed ends the wait: nothing else will come.
-  const f = (await call('build', { code: 'x', also: ['stress'] })).structuredContent.id; await call('report', { id: f, kind: 'build', text: 'It does not build yet.', failed: true }); assert.deepEqual((await call('result', { id: f, wait: 30 })).content.map((q) => q.text), ['It does not build yet.']);
+  const f = (await call('build', { code: 'x', also: ['stress'] })).structuredContent.id; await call('report', { id: f, kind: 'build', text: 'It does not build yet.', failed: true }); { const q = (await call('result', { id: f, wait: 30 })).content.map((w) => w.text); assert.equal(q.length, 2); assert.equal(q[0], 'It does not build yet.'); assert.match(q[1], /^Not finished/); }
   // Files for the viewer, to any origin: the frame an app gives it has an address of its own.
   const wasm = await fetch(`${host.url}/assets/replicad_single.wasm?v=1`); assert.equal(wasm.headers.get('content-type'), 'application/wasm'); assert.equal(wasm.headers.get('access-control-allow-origin'), '*'); assert.ok(+wasm.headers.get('x-size') > 2e7); assert.match(wasm.headers.get('cache-control'), /immutable/); await wasm.body.cancel();
   for (const name of ['widget.js', 'worker.js', 'app.css', 'replicad_single.js']) assert.equal((await fetch(`${host.url}/assets/${name}`, { method: 'HEAD' })).status, 200); for (const bad of ['/assets/app.js', '/assets/..%2fpackage.json', '/assets/index.html', '/src/host.js']) assert.equal((await fetch(host.url + bad)).status, 404);
@@ -73,6 +73,30 @@ test('the server shows designs, keeps what their viewers found, and runs none of
   for (const [name, dir] of [['worker.js', '../dist/'], ['replicad_single.wasm', '../node_modules/replicad-opencascadejs/dist/']]) { const got = []; for (let n = 0, of = 1; n < of; n++) { const q = (await c.readResource({ uri: `makeathing://files/9.9.9/${name}/${n}` })).contents[0]; of = q._meta.makeathing.pieces; assert.ok(q.blob.length < 2.1e6); got.push(Buffer.from(q.blob, 'base64')); } assert.ok(gunzipSync(Buffer.concat(got)).equals(readFileSync(new URL(dir + name, import.meta.url)))); }
   for (const bad of ['app.js/0', 'worker.js/99', 'worker.js/-1', 'worker.js/x', '..%2Fpackage.json/0']) await assert.rejects(c.readResource({ uri: `makeathing://files/9.9.9/${bad}` }));
   assert.equal((await fetch(host.mcp)).status, 405); assert.doesNotMatch(readFileSync(new URL('../dist/worker.js', import.meta.url), 'utf8').slice(0, 4e6), /OpenCASCADE|opencascade\.js/); // the kernel stays out of our files
+});
+
+test('a picture that cannot be taken as asked does not cost the build', async () => {
+  const b = backend(kernel, load); await b.set({ code: one('k.box(20, 20, 20)') });
+  for (const view of [{ views: ['isometric'] }, { only: ['nothing'] }]) { const r = await b.report('build', view); assert.ok(!r.failed); assert.match(r.text, /^Built "T"[\s\S]*The picture is the usual one, because: /); assert.equal(r.pictures.length, 1); }
+  assert.doesNotMatch((await b.report('build', { views: ['front'] })).text, /usual one/);
+});
+
+test('a coarse stress test counts itself down and never asks for a thicker part', async () => {
+  // A 3.1 mm arm with 0.3 kg at its end: a beam, so the margin is known. 45 MPa over M / W.
+  const arm = (kg, t = 3.1) => `export default (p, k) => ({ title: 'Arm', parts: { arm: { shape: k.box(40, 10, 60, { at: [0, 5, 0] }).fuse(k.box(40, 80, ${t}, { at: [0, 40, 27.3] })), make: 'print', material: 'PETG', printRotate: [0, 90, 0] } }, tests: { a: { part: 'arm', fix: '-y', loads: [{ at: { box: [[-20, 74, 20], [20, 80, 40]], side: '+z' }, kg: ${kg} }], margin: 2 } } });`;
+  const b = backend(kernel, load), known = 45 / ((0.3 * 9.81 * 67) / ((40 * 3.1 ** 2) / 6)); await b.set({ code: arm(0.3) }); const light = (await b.report('stress')).text, counted = +light.match(/Counted down for that, the margin is still (\d+(?:\.\d+)?)/)[1];
+  assert.match(light, /^ESTIMATED PASS/); assert.match(light, /need not be thicker/); assert.ok(counted > 2 && counted < known, `${counted} against ${known}`);
+  await b.set({ code: arm(6) }); assert.match((await b.report('stress')).text, /^FAIL[\s\S]*FAILS: margin/); // too much is still too much
+});
+
+test('weapons and copies of them are ruled out wherever an agent reads, and a fault is not the end', async (t) => {
+  if (!existsSync(new URL('../dist/widget.js', import.meta.url))) return t.skip('npm run build first');
+  const host = await startHost({ version: '9.9.9', port: 0 }), c = new Client({ name: 'test', version: '1' }); t.after(async () => { await c.close(); await host.close(); }); await c.connect(new StreamableHTTPClientTransport(new URL(host.mcp))); const call = (name, args = {}) => c.callTool({ name, arguments: args });
+  const skill = (app) => readFileSync(new URL(`../plugins/${app}/skills/makeathing/SKILL.md`, import.meta.url), 'utf8');
+  for (const said of [c.getInstructions(), (await c.listTools()).tools.find((q) => q.name === 'build').description, (await call('guide')).content[0].text, skill('chatgpt'), skill('codex')]) assert.match(said, /replicas, props or non-working versions/);
+  const told = async (text) => { const { id } = (await call('build', { code: 'x', also: [] })).structuredContent; await call('report', { id, kind: 'build', text }); return (await call('result', { id })).content.map((q) => q.text).join('\n'); };
+  for (const bad of ['BROKEN: hook is 3 separate pieces', 'CLASH: a and b share 78 mm3.', 'WARNING: a wall of 0.3 mm']) assert.match(await told(`Built "T".\n${bad}`), /Not finished: there is a fault above/);
+  for (const good of ['All is well.', 'UNSURE: too coarse to be sure.']) assert.doesNotMatch(await told(`Built "T".\n${good}`), /Not finished/);
 });
 
 test('someone who calls too often is told to wait, and every tool says what it does', async (t) => {

@@ -147,18 +147,25 @@ export async function build(job, { R, k, source, memory = null }) {
     if (!t.fix || !t.loads?.length) throw new Error(`Stress test "${job.test}" needs fix and loads.`);
     const inv = invert(placement({ rotate: p.printRotate ?? [0, 0, 0] })), printed = p.make === 'print';
     const loads = t.loads.map((l) => ({ at: l.at, force: vec(l.force ?? (l.kg != null ? [0, 0, -9.81 * l.kg] : null), 'force') }));
-    const r = stressTest({ mesh: p.mesh, volume: p.volume, material: mat, fix: t.fix, loads, printUp: printed ? [inv[8], inv[9], inv[10]] : null, cells: job.cells });
-    const wall = thinnest(p.mesh, 300)?.t ?? Infinity, across = wall / Math.max(...r.grid.d), infill = printed ? (t.infill ?? 1) : 1;
-    const need = t.margin ?? 2, body = (mat.strength * infill) / r.peak, layers = printed && mat.layer && r.layer > 0 ? (mat.strength * mat.layer * infill) / r.layer : Infinity;
-    const margin = Math.min(body, layers), sag = r.sag / infill, limits = [];
-    if (margin < need) limits.push(`margin ${margin.toFixed(2)} is below ${need}`);
-    if (t.maxBend != null && sag > t.maxBend) limits.push(`bends ${sag.toFixed(2)} mm, more than ${t.maxBend}`);
-    const doubts = [];
-    if (!r.converged) doubts.push('the solver did not settle');
-    if (across < 2.5) doubts.push(`the thinnest wall is only ${across.toFixed(1)} cells across: use more cells`);
-    if (r.grid.leaky) doubts.push('the surface is not watertight');
-    if (mat.soft || sag > 0.1 * Math.max(...r.grid.max.map((v, i) => v - r.grid.min[i]))) doubts.push('it bends too far for a small-deflection test');
-    return { id: job.test, title: t.title ?? job.test, part: p.id, material: mat.name, strength: mat.strength, infill, allowed: (mat.strength * infill) / need, need, margin, bodyMargin: body, layerMargin: layers, peak: r.peak, peakAt: r.peakAt, contactPeak: r.contact, bend: sag, maxBend: t.maxBend ?? null, force: r.total, cells: r.cells, wallCells: +across.toFixed(1), limits, doubts, verdict: limits.length ? 'fail' : doubts.length ? 'unsure' : 'estimated pass', assumes: t.assumes ?? '', field: job.field ? paint(p.mesh, r) : undefined };
+    const wall = thinnest(p.mesh, 300)?.t ?? Infinity, infill = printed ? (t.infill ?? 1) : 1, need = t.margin ?? 2;
+    const weigh = (cells) => {
+      const r = stressTest({ mesh: p.mesh, volume: p.volume, material: mat, fix: t.fix, loads, printUp: printed ? [inv[8], inv[9], inv[10]] : null, cells });
+      const across = wall / Math.max(...r.grid.d), body = (mat.strength * infill) / r.peak, layers = printed && mat.layer && r.layer > 0 ? (mat.strength * mat.layer * infill) / r.layer : Infinity;
+      const margin = Math.min(body, layers), sag = r.sag / infill, limits = [], doubts = [];
+      if (margin < need) limits.push(`margin ${margin.toFixed(2)} is below ${need}`);
+      if (t.maxBend != null && sag > t.maxBend) limits.push(`bends ${sag.toFixed(2)} mm, more than ${t.maxBend}`);
+      // A wall is drawn in whole cells, so up to one too thick. Stress goes with the square of that and bending with the cube:
+      // count both for the worst, and only what is then still in question is a doubt.
+      const fat = (across + 1) / across, rough = across < 2.5 ? { margin: margin / fat ** 2, bend: sag * fat ** 3 } : null;
+      if (!r.converged) doubts.push('the solver did not settle');
+      if (rough && (across < 0.5 || rough.margin < need || (t.maxBend != null && rough.bend > t.maxBend))) doubts.push(`the thinnest wall is only ${across.toFixed(1)} cells across, too coarse to be sure. That is a limit of this test, not a fault in the part: do not thicken the part for it, tell them it is unsure`);
+      if (r.grid.leaky) doubts.push('the surface is not watertight');
+      if (mat.soft || sag > 0.1 * Math.max(...r.grid.max.map((v, i) => v - r.grid.min[i]))) doubts.push('it bends too far for a small-deflection test');
+      return { r, across, body, layers, margin, sag, limits, doubts, rough };
+    };
+    let w = weigh(job.cells); if (!job.cells && w.rough && (w.limits.length || w.doubts.length)) w = weigh(40000); // once more, finer, before anyone changes the part
+    const { r, across, body, layers, margin, sag, limits, doubts, rough } = w;
+    return { id: job.test, title: t.title ?? job.test, part: p.id, material: mat.name, strength: mat.strength, infill, allowed: (mat.strength * infill) / need, need, margin, rough, bodyMargin: body, layerMargin: layers, peak: r.peak, peakAt: r.peakAt, contactPeak: r.contact, bend: sag, maxBend: t.maxBend ?? null, force: r.total, cells: r.cells, wallCells: +across.toFixed(1), limits, doubts, verdict: limits.length ? 'fail' : doubts.length ? 'unsure' : 'estimated pass', assumes: t.assumes ?? '', field: job.field ? paint(p.mesh, r) : undefined };
   }
   if (job.op === 'export') {
     const bytes = async (b) => new Uint8Array(await b.arrayBuffer());
