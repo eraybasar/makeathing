@@ -83,8 +83,16 @@ test('a picture that cannot be taken as asked does not cost the build', async ()
 
 test('a part in pieces is told where it comes apart', async () => {
   const b = backend(kernel, load), says = async (shape) => { await b.set({ code: one(shape) }); return (await b.report('build')).text; };
-  assert.match(await says('k.box(40, 20, 10).fuse(k.box(10, 10, 10, { at: [0, 0, 13] }))'), /WARNING: a is 2 separate pieces: the biggest spans x -20 to 20, y -10 to 10, z 0 to 10; another spans x -5 to 5, y -5 to 5, z 13 to 23, 3 mm away from it\. Join them/);
+  assert.match(await says('k.box(40, 20, 10).fuse(k.box(10, 10, 10, { at: [0, 0, 13] }))'), /WARNING: a is 2 separate pieces: the biggest spans x -20 to 20, y -10 to 10, z 0 to 10; another spans x -5 to 5, y -5 to 5, z 13 to 23, 3 mm away from it\. Join them.*middle of the base, not a corner/);
   assert.match(await says('k.box(40, 20, 10).fuse(k.box(10, 10, 10, { at: [25, 15, 10] }))'), /only touching it/); assert.doesNotMatch(await says('k.box(40, 20, 10)'), /separate pieces/);
+});
+
+test('a stress test that holds the part where the load is says so', async () => {
+  // A desk clamp with a shelf for headphones, held by the shelf's own lip, then where it really sits: under the upper jaw.
+  const hook = (fix) => `export default (p, k) => ({ title: 'H', parts: { h: { shape: k.box(38, 12, 82, { at: [0, -5, -50] }).fuse(k.box(38, 30, 7, { at: [0, 15, 25] })).fuse(k.box(38, 30, 12, { at: [0, -25, -50] })), make: 'print', material: 'PETG', printRotate: [0, 90, 0] } }, tests: { t: { part: 'h', fix: ${fix}, loads: [{ at: { near: [0, -36, -40], radius: 8 }, kg: 1.5 }], margin: 1 } } });`;
+  const b = backend(kernel, load), says = async (fix) => { await b.set({ code: hook(fix) }); return (await b.report('stress')).text; };
+  const wrong = await says("'-y'"); assert.match(wrong, /Held at x -\d.* to .*, y -40, z/); assert.match(wrong, /WARNING: the load lands right where the part is held/); assert.doesNotMatch(wrong, /slimmer/);
+  const right = await says('{ box: [[-20, 4, 24], [20, 31, 26]] }'); assert.match(right, /Held at .*z 2[456]/); assert.doesNotMatch(right, /WARNING/);
 });
 
 test('a coarse stress test counts itself down and never asks for a thicker part', async () => {

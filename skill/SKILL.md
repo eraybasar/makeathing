@@ -85,7 +85,7 @@ Everything in [replicad](https://replicad.xyz) is on `k`, plus shortcuts:
 
 | | |
 |---|---|
-| `k.box(x, y, z, { at, round, center })` | base centred on `at`; `round: 4` rounds upright edges, `round: { all: 2 }` rounds all |
+| `k.box(x, y, z, { at, round, center })` | `at` is the middle of its base, never a corner: it runs x/2 and y/2 to each side and z up from there, so `k.box(40, 20, 10)` spans x -20 to 20, y -10 to 10, z 0 to 10. `center: true` centres z too. `round: 4` rounds upright edges, `round: { all: 2 }` rounds all |
 | `k.cylinder(d, h, { at, axis })` `k.tube(outer, inner, h, …)` `k.sphere(d, { at })` | diameters, not radii |
 | `k.plate(points or drawing, thickness, { plane, origin, round })` | extrude an outline; `plane: 'XZ'` extrudes along -Y |
 | `k.draw([x, y]).lineTo([x, y]).threePointsArcTo(end, via).close()` | an outline with arcs, for `k.plate`. Points are pairs. Only the names ending in `To` take absolute points; `threePointsArc`, `line`, `hLine`, `vLine` take distances |
@@ -232,7 +232,7 @@ tests: {
           margin: 3, maxBend: 2, infill: 0.6, assumes: 'Coat of 2.5 kg, doubled for tugging' },
 }
 ```
-Regions are a side (`'+z'`), `{ box: [min, max] }`, `{ near, radius }`, any with `side`. Coordinates are the part's own. Pick `margin` for the stakes: about 2 for a trinket, 3 or more where failing would break something. `infill` scales strength, a rough guess for prints that are not solid. Set `printRotate`, since printed layers pull apart more easily than they snap: left out, the part is laid for easy printing, and nobody asked it to be strong.
+`fix` is where the wall, desk or screws really hold it, never the side that takes the load: a desk clamp is held on the inside of its jaws. The report says where it was held: check it. Regions are a side (`'+z'`), `{ box: [min, max] }`, `{ near, radius }`, any with `side`. Coordinates are the part's own. Pick `margin` for the stakes: about 2 for a trinket, 3 or more where failing would break something. `infill` scales strength, a rough guess for prints that are not solid. Set `printRotate`, since printed layers pull apart more easily than they snap: left out, the part is laid for easy printing, and nobody asked it to be strong.
 
 Never loosen a margin or raise a material's strength to turn a FAIL into a pass. UNSURE is not a pass.
 

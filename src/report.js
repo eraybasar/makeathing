@@ -55,12 +55,14 @@ export function checked(d) {
   return l.length ? `${l.join('\n')}\nChecked against ${d.printer.name}. Joints were tried at seven positions, one at a time.` : 'No clashes found.';
 }
 export function stressed(r) {
-  const l = [`${r.verdict.toUpperCase()}: ${r.title}`, `Part ${r.part} in ${r.material}, load ${r.force.map((v) => n(v)).join(', ')} N.`,
+  const l = [`${r.verdict.toUpperCase()}: ${r.title}`, `Part ${r.part} in ${r.material}, load ${r.force.map((v) => n(v)).join(', ')} N. Held at ${['x', 'y', 'z'].map((a, i) => `${a} ${n(r.holds[0][i])}${n(r.holds[0][i]) === n(r.holds[1][i]) ? '' : ` to ${n(r.holds[1][i])}`}`).join(', ')}.`,
     `Highest stress ${n(r.peak)} MPa near ${at(r.peakAt)}, against ${n(r.strength * r.infill)} MPa${r.infill < 1 ? ` (${r.strength} at ${n(r.infill * 100, 0)} % infill)` : ''}. Margin ${n(r.margin, 2)}, needs ${r.need}.${Number.isFinite(r.layerMargin) ? ` Between printed layers the margin is ${n(r.layerMargin, 2)}.` : ''}`,
     `Bends ${n(r.bend, 2)} mm${r.maxBend != null ? `, limit ${r.maxBend}` : ''}.`];
   if (r.contactPeak > r.peak * 1.3) l.push(`Right at the clamp or load patch it reads ${n(r.contactPeak)} MPa. That comes partly from the idealised contact, and is not in the margin.`);
   if (r.rough && r.verdict === 'estimated pass') l.push(`Its thinnest wall is only ${r.wallCells} cells across, so this reads it roughly. Counted down for that, the margin is still ${n(r.rough.margin, 2)}. The part need not be thicker.`);
-  if (r.verdict === 'estimated pass' && (r.rough?.margin ?? r.margin) > 10 * r.need) l.push('That is far more than it needs: plastic and time are wasted. Make it slimmer and test again, or tell them so and offer a slimmer one.');
+  const ample = r.verdict === 'estimated pass' && (r.rough?.margin ?? r.margin) > 10 * r.need;
+  if (ample && r.besides) l.push('WARNING: the load lands right where the part is held, so this tests almost nothing. Set `fix` to where the wall, desk or screws really hold it, and test again.');
+  else if (ample) l.push('That is far more than it needs: plastic and time are wasted. Make it slimmer and test again, or tell them so and offer a slimmer one.');
   for (const x of r.limits) l.push(`FAILS: ${x}.`); for (const x of r.doubts) l.push(`UNSURE: ${x}.`);
   if (r.assumes) l.push(`Assumes: ${r.assumes}`);
   l.push(`${r.cells} cells, ${r.wallCells} across the thinnest wall. One part, steady load. Leaves out joints, screws, impact, fatigue and heat.`);

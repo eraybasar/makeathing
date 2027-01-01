@@ -98,9 +98,10 @@ export function stressTest({ mesh, volume, material, fix, loads, printUp, cells 
   const pick = (region) => { const s = selector(region, grid); return faces.filter((k) => s(k.c, k.axis, k.dir)); };
   const fixed = (Array.isArray(fix) ? fix : [fix]).flatMap((r) => { const k = pick(r); if (!k.length) throw new Error(`Nothing on the part's surface is inside fix region ${JSON.stringify(r)}.`); return k; });
   for (const k of fixed) for (const i of k.q) held[i] = near[i] = 1;
+  const holds = [0, 1].map((s) => [0, 1, 2].map((a) => fixed.reduce((m, k) => (s ? Math.max : Math.min)(m, k.c[a]), s ? -Infinity : Infinity))); let apart = Infinity; // where it is held, and how near the closest load is
   for (const load of loads) {
     const k = pick(load.at); if (!k.length) throw new Error(`Nothing on the part's surface is inside load region ${JSON.stringify(load.at)}.`);
-    const area = k.reduce((s, a) => s + a.area, 0);
+    const area = k.reduce((s, a) => s + a.area, 0); for (const a of k) for (const b of fixed) { const q = (a.c[0] - b.c[0]) ** 2 + (a.c[1] - b.c[1]) ** 2 + (a.c[2] - b.c[2]) ** 2; if (q < apart) apart = q; }
     for (const a of k) for (const i of a.q) { near[i] = 1; for (let c = 0; c < 3; c++) f[i * 3 + c] += (load.force[c] * a.area) / area / 4; }
   }
   // Pieces of the grid that touch no support would drift; they carry nothing, so refuse if they are loaded.
@@ -157,7 +158,7 @@ export function stressTest({ mesh, volume, material, fix, loads, printUp, cells 
     }
   }
   const total = loads.reduce((s, l) => s.map((v, k) => v + l.force[k]), [0, 0, 0]);
-  return { grid, ids, node, coords, u, vm, move, peak, peakAt: coords.slice(where * 3, where * 3 + 3).map((v) => +v.toFixed(1)), contact, layer, sag, cells: count, steps, converged: residual <= 1e-6, total };
+  return { grid, ids, node, coords, u, vm, move, peak, peakAt: coords.slice(where * 3, where * 3 + 3).map((v) => +v.toFixed(1)), contact, layer, sag, cells: count, steps, converged: residual <= 1e-6, total, holds, apart: Math.sqrt(apart) };
 }
 
 /** Paint the result onto the part's own surface, split finely enough to show it. */
