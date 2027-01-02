@@ -53,6 +53,10 @@ export async function studio({ port = 4890, folders = [], host = null } = {}) {
     model: async ({ folder, again }) => { project(folder); return models.ask('model', { folder, again: again === true }); },
     keep, drop: ({ id }) => drop(id),
     choose: ({ id, folder }) => { if (folder !== undefined) project(folder); choose(id, folder); },
+    // Printers on the network: their lines stay open in the process that makes the models.
+    links: () => models.ask('links'), nearby: () => models.ask('nearby'), unlink: ({ serial }) => models.ask('unlink', { serial }), picture: ({ serial }) => models.ask('picture', { serial }),
+    link: ({ host: at, serial, code, name, printer }) => models.ask('link', { host: at, serial, code, name, printer }),
+    called: ({ folder }) => { list(); return known.get(folder)?.name ?? null; },
     agents: async () => (host ? host.agents() : []),
     view: async ({ folder }) => { const { name } = project(folder); const { url } = await view(folder); host?.opened?.({ folder }); return { url, name, agents: !!(host && (await host.agents()).length) }; },
     chat: async ({ folder }) => { project(folder); await host?.chat({ folder }); return {}; },

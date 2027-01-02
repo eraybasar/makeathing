@@ -1,6 +1,6 @@
 {
   "name": "makeathing",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Design, test and make physical objects with any coding agent. An open source take on Claude 3D Builds, for every harness.",
   "type": "module",
   "license": "MIT",

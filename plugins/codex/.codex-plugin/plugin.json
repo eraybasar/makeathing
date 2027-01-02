@@ -1,6 +1,6 @@
 {
   "name": "makeathing",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Design, test and plan physical objects as exact 3D models, in a live viewer. Export files for 3D printing, laser cutting and CAD.",
   "author": {
     "name": "Makeathing",

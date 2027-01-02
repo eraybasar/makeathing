@@ -41,6 +41,10 @@ test('printers are kept and dropped', async (t) => {
   const url = await run(t), all = (await ask(url, 'catalog')).answer; assert.ok(JSON.stringify(all).includes('Bambu Lab')); const printer = all.printers.find((p) => p.short === 'P2S'); await ask(url, 'keep', { printer, filament: 'PLA' });
   const [mine] = (await ask(url, 'setups')).answer.list; assert.equal(mine.filament, 'PLA'); await ask(url, 'drop', { id: mine.id }); assert.deepEqual((await ask(url, 'setups')).answer.list, []);
 });
+test('it asks after printers on the network, and says why one cannot be reached', async (t) => {
+  const url = await run(t); assert.deepEqual((await ask(url, 'links')).answer, []); assert.equal((await ask(url, 'called', { folder: '/nowhere' })).answer, null);
+  const { status, answer } = await ask(url, 'link', { host: '', serial: 'X', code: '1', name: '', printer: 'Bambu Lab A1' }); assert.equal(status, 400); assert.ok(answer.error.length > 5); assert.equal((await ask(url, 'picture', { serial: 'X' })).status, 400);
+});
 test('it opens a project in its viewer, and tells who can send its comments on', async (t) => {
   const seen = [], url = await run(t, { host: { agents: async () => [], opened: (x) => seen.push(x.folder) } }), { answer: { folder } } = await ask(url, 'start', { said: 'A coaster' }), { answer } = await ask(url, 'view', { folder });
   assert.match(answer.url, /^http:\/\/127\.0\.0\.1:\d+/); assert.equal(answer.agents, false); assert.deepEqual(seen, [folder]); assert.equal((await fetch(answer.url)).status, 200);

@@ -59,14 +59,15 @@ Press the key in your agent's pane, or run `herdr plugin action invoke makeathin
 
 All your projects and printers on one page. Add a second key, for example `prefix+shift+m`, with
 `command = "makeathing.studio"`, or run `herdr plugin action invoke makeathing.studio`. It opens in a tab of its own, and
-the same key goes back to it. It needs a Makeathing with the `studio` command, newer than 0.2.0.
+the same key goes back to it. It needs a Makeathing with the `studio` command, 0.3.1 or newer.
 
 - **Projects** are the ones in `~/Makeathing`, and the design in the folder you came from. Glide with the arrow keys or by
   dragging. **Open** shows the live viewer.
 - **New** asks what you want to make, makes a folder for it in `~/Makeathing` and starts an agent there, in a pane beside
   the Studio. It offers Claude Code, Codex, Pi, Gemini and OpenCode, as far as they are installed.
 - **Chat** goes to the agent of the open project, or starts one.
-- **Printers** keeps the ones you have.
+- **Printers** keeps the ones you have. You can connect a Bambu Lab printer on your network to see what it is doing. That
+  is new and not tried on a real printer yet.
 
 Comments you pin in a project opened here go to its agent once that is free. Those from before you opened it do not.
 

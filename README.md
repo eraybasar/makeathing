@@ -109,6 +109,14 @@ pi-roam plugin install ./plugins/pi-roam
 pi-roam plugin install ./plugins/pi-roam-studio   # if you want the app too
 ```
 
+**[Herdr](https://herdr.dev)**, 0.9.0 or newer. One key opens the design of the agent you are with, and your comments go to that agent. A second one opens the Studio, with all your projects and printers. [How to use it, and the keys](https://github.com/eraybasar/makeathing/tree/main/plugins/herdr).
+
+```bash
+herdr plugin install eraybasar/makeathing/plugins/herdr
+```
+
+There is [one for the Herdr app on the Mac](https://github.com/eraybasar/makeathing/tree/main/plugins/herdr-app) too.
+
 **ChatGPT, Codex and other apps that show MCP Apps** (experimental): the viewer opens inside the chat, and the design is built in your own browser, so the server runs no design code. See [docs/HOSTED.md](docs/HOSTED.md).
 
 ```bash
