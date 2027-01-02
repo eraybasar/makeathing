@@ -38,17 +38,18 @@ export function built(d, setup) {
   if (d.joints.length) lines.push(`Joints: ${d.joints.map((j) => `${j.id} (${j.type}${j.range ? ` ${j.range.join(' to ')}` : ''}${j.follows ? `, follows ${j.follows.joint} x${j.follows.ratio ?? 1}` : ''})`).join(', ')}.`);
   if (d.wires?.length) { lines.push(`Cables: ${d.wires.length}, drawn in the picture and followed as joints move.`); for (const w of d.wires) lines.push(`- ${w.id}: ${w.a.label} to ${w.b.label}, ${lengthNote(w)}; ${w.cores.map((c) => `${c.from} to ${c.to}`).join(', ')}${w.crosses.length ? `; crosses ${w.crosses.join(', ')}` : ''}`); for (const p of d.power) lines.push(`Power: ${p.from} gives ${p.volts} V${p.amps ? `, ${p.amps} A` : ''}; ${p.feeds.join(', ')} can draw ${p.draw} A together.`); if (d.parts.some((p) => p.nominal)) lines.push('Sizes of bought electronics are typical ones and differ between sellers: tell them to measure theirs before printing.'); }
   for (const f of d.flaws ?? []) lines.push(`BROKEN: ${told(f.part, f)}`);
-  for (const c of d.clashes) lines.push(c.unknown ? `UNKNOWN: could not compare ${c.a} with ${c.b}.` : `CLASH: ${c.a} and ${c.b} share ${n(c.volume, 0)} mm3.`);
+  for (const c of d.clashes) lines.push(c.unknown ? `UNKNOWN: could not compare ${c.a} with ${c.b}.` : `CLASH: ${c.a} and ${c.b} share ${n(c.volume, 0)} mm3.${c.meant ? SUNK : ''}`);
   for (const w of d.warnings) lines.push(`WARNING: ${w}`);
   lines.push(d.stability.tip ? `Standing on its lowest points, it tips past ${n(d.stability.tip, 0)} degrees.` : 'It cannot stand by itself on its lowest points.');
   if (d.risks.length) lines.push(`Stated risks: ${d.risks.join(', ').replace(/\.$/, '')}. Have someone qualified check it before use.`);
   return lines.join('\n');
 }
+const SUNK = ' They are listed in `touching`, but this is far more than a thread or a press fit: one runs through solid material of the other. Cut a hole for it, and check where both sit.';
 export function checked(d) {
   const l = [];
   for (const f of d.flaws ?? []) l.push(`BROKEN: ${told(f.part, f)}`);
-  for (const c of d.clashes) l.push(c.unknown ? `UNKNOWN: could not compare ${c.a} with ${c.b}.` : `CLASH at rest: ${c.a} and ${c.b} share ${n(c.volume, 0)} mm3.`);
-  for (const c of d.swept) l.push(`CLASH in motion: with ${c.joint} near ${n(c.value, 0)}, ${c.a} and ${c.b} share ${n(c.volume, 0)} mm3.`);
+  for (const c of d.clashes) l.push(c.unknown ? `UNKNOWN: could not compare ${c.a} with ${c.b}.` : `CLASH at rest: ${c.a} and ${c.b} share ${n(c.volume, 0)} mm3.${c.meant ? SUNK : ''}`);
+  for (const c of d.swept) l.push(`CLASH in motion: with ${c.joint} near ${n(c.value, 0)}, ${c.a} and ${c.b} share ${n(c.volume, 0)} mm3.${c.meant ? SUNK : ''}`);
   for (const [id, r] of Object.entries(d.print)) l.push(`Print ${id}: ${r.size.map((v) => n(v)).join(' x ')} mm on the bed, ${n(r.contact / 100)} cm2 of contact. ${r.notes.map((q) => q[0].toUpperCase() + q.slice(1)).join('. ')}.`);
   if (!(d.flaws ?? []).length) l.push('Every part is a sound, closed solid.');
   for (const w of d.warnings) l.push(`WARNING: ${w}`);

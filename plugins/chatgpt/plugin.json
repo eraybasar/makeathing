@@ -21,7 +21,7 @@
         "supportURL": "https://makeathing.ai/support/",
         "privacyPolicyURL": "https://makeathing.ai/privacy/",
         "termsOfServiceURL": "https://makeathing.ai/terms/",
-        "defaultPrompt": ["Design a headphone hook for the edge of my desk.", "Make a desk tidy for pens, clips and sticky notes.", "Design a phone stand that charges my phone upright."],
+        "defaultPrompt": ["Design a wall hook for my headphones.", "Make a desk tidy for pens, clips and sticky notes.", "Design a phone stand that charges my phone upright."],
         "brandColor": "#2457C5",
         "brandColorDark": "#8FB0FF",
         "composerIcon": "./assets/icon.svg",
@@ -32,9 +32,9 @@
           "positive": [
             {
               "description": "Design a simple printed part from a full request",
-              "prompt": "Use Makeathing to design a headphone hook that clamps on a 25 mm thick desk edge. I have a Bambu Lab A1 and PETG.",
+              "prompt": "Use Makeathing to design a wall hook for headphones, fixed with two 4 mm screws. I have a Bambu Lab A1 and PETG.",
               "tools_triggered": "guide, setup, build, result",
-              "expected_behavior": "The 3D viewer opens with a hook that has a gap for a 25 mm desk. The assistant reads the result, fixes any warning it finds, and sums up the size and weight and how to export the file."
+              "expected_behavior": "The 3D viewer opens with a hook that has two screw holes in its back plate. The assistant reads the result, fixes any warning it finds, and sums up the size and weight and how to export the file."
             },
             {
               "description": "Ask for the printer before designing",

@@ -6,10 +6,11 @@ const CELL = 0.75, LEDGE = 1.3, BRIDGE = 10, SLOPE = 0.88, LEAST = 1; // mm: bet
 const AIR = 0.2, WALL = 0.85, EVERY = 4, FOOT = 3, BEAM = 1.2; // supports: gap to the part, one 0.2 mm layer and no more: any wider and some undersides hang two layers up; wall, two lines wide, which every slicer prints cleanly; cells between lines at the top; width of the foot on the bed; height of a line that rests on the walls across it
 const AROUND = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]];
 
-/** Columns through a mesh placed by m, `cell` apart, with a rim of empty ones. of[c] = [in, out, in, out...], going up. */
-export function columns(mesh, m = IDENTITY, cell = CELL, rim = 1) {
-  const { positions: P, indices: I } = mesh, n = P.length / 3, X = new Float64Array(n), Y = new Float64Array(n), Z = new Float64Array(n), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+/** Columns through a mesh placed by m, `cell` apart, with a rim of empty ones, or only through the box `span`. of[c] = [in, out, in, out...], going up. */
+export function columns(mesh, m = IDENTITY, cell = CELL, rim = 1, span) {
+  const { positions: P, indices: I } = mesh, n = P.length / 3, X = new Float64Array(n), Y = new Float64Array(n), Z = new Float64Array(n); let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < n; i++) { const p = apply(m, [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]); X[i] = p[0]; Y[i] = p[1]; Z[i] = p[2]; for (let k = 0; k < 3; k++) { if (p[k] < lo[k]) lo[k] = p[k]; if (p[k] > hi[k]) hi[k] = p[k]; } }
+  if (span) { lo = span[0]; hi = span[1]; }
   // A hair off centre, so that no column runs along an edge.
   const nx = Math.max(1, Math.ceil((hi[0] - lo[0]) / cell)) + 2 * rim, ny = Math.max(1, Math.ceil((hi[1] - lo[1]) / cell)) + 2 * rim, x0 = (lo[0] + hi[0] - (nx - 1) * cell) / 2 + 1.37e-4, y0 = (lo[1] + hi[1] - (ny - 1) * cell) / 2 + 2.11e-4, hits = new Array(nx * ny);
   for (let t = 0; t < I.length; t += 3) {

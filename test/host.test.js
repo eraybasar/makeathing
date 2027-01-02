@@ -87,6 +87,20 @@ test('a part in pieces is told where it comes apart', async () => {
   assert.match(await says('k.box(40, 20, 10).fuse(k.box(10, 10, 10, { at: [25, 15, 10] }))'), /only touching it/); assert.doesNotMatch(await says('k.box(40, 20, 10)'), /separate pieces/);
 });
 
+test('a forgotten hole is found between parts that are meant to touch, and a graze is not', async () => {
+  const b = backend(kernel, load), says = async (jaw, screw, at = '[0, 0, -5]', joint = '') => { await b.set({ code: `export default (p, k) => ({ title: 'C', parts: { jaw: { shape: ${jaw} }, screw: { shape: ${screw}, at: ${at} } }, touching: [['jaw', 'screw']]${joint} });` }); return (await b.report('build')).text; };
+  const said = await says('k.box(30, 30, 10)', 'k.cylinder(6, 24)'), mm3 = +said.match(/CLASH: jaw and screw share (\d+) mm3\. They are listed in `touching`.*Cut a hole/)[1]; assert.ok(Math.abs(mm3 - Math.PI * 90) < 12, `${mm3}`);
+  assert.match(await says('k.box(30, 30, 10)', 'k.cylinder(6, 24)', '[0, -15, -5]'), /CLASH/); assert.match(await says('k.box(30, 30, 10)', 'k.cylinder(3, 24)'), /CLASH/); // half outside, and a thin one
+  for (const d of [5.6, 6, 7]) assert.doesNotMatch(await says(`k.box(30, 30, 10).cut(k.cylinder(${d}, 20, { at: [0, 0, -5] }))`, 'k.cylinder(6, 24)'), /CLASH/, `hole of ${d}`); // a press fit, a close one, a loose one
+  for (const turn of [0, 180]) assert.doesNotMatch(await says('k.box(26, 26, 10).cut(k.threadHole(16, 16, { pitch: 3, at: [0, 0, -3] }))', `k.thread(16, 16, { pitch: 3 }).rotate(${turn})`, '[0, 0, -3]'), /CLASH/, `thread at ${turn}`);
+});
+
+test('a plate runs to one side of its plane, or to both when centred', async () => {
+  const b = backend(kernel, load), spans = async (options) => { const s = await b.set({ code: one(`k.plate([[0, 0], [20, 0], [20, 10], [0, 10]], 6, ${options})`) }); return s.design.parts[0].box.map((v) => v.map((q) => Math.round(q) || 0)); };
+  assert.deepEqual(await spans("{ plane: 'XZ' }"), [[0, -6, 0], [20, 0, 10]]); assert.deepEqual(await spans("{ plane: 'XZ', center: true }"), [[0, -3, 0], [20, 3, 10]]);
+  assert.deepEqual(await spans("{ plane: 'YZ', center: true }"), [[-3, 0, 0], [3, 20, 10]]); assert.deepEqual(await spans('{ center: true }'), [[0, 0, -3], [20, 10, 3]]);
+});
+
 test('a stress test that holds the part where the load is says so', async () => {
   // A desk clamp with a shelf for headphones, held by the shelf's own lip, then where it really sits: under the upper jaw.
   const hook = (fix) => `export default (p, k) => ({ title: 'H', parts: { h: { shape: k.box(38, 12, 82, { at: [0, -5, -50] }).fuse(k.box(38, 30, 7, { at: [0, 15, 25] })).fuse(k.box(38, 30, 12, { at: [0, -25, -50] })), make: 'print', material: 'PETG', printRotate: [0, 90, 0] } }, tests: { t: { part: 'h', fix: ${fix}, loads: [{ at: { near: [0, -36, -40], radius: 8 }, kg: 1.5 }], margin: 1 } } });`;

@@ -7,6 +7,7 @@ import { suited, usable } from './printers.js';
 import { stressTest, paint } from './stress.js';
 import { sheet, stability, thinnest } from './checks.js';
 import { lie } from './lay.js';
+import { sunk } from './overlap.js';
 import { flaws } from './lint.js';
 import { loose } from './fix.js';
 import { audit, buried, forgotten, readParts, readWires } from './wiring.js';
@@ -200,10 +201,14 @@ function clashes(design, shapes, values, touching = []) {
     for (let c = 0; c < 8; c++) { const v = [0, 1, 2].map((a) => p.box[(c >> a) & 1][a]); for (let r = 0; r < 3; r++) { const q = m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r]; lo[r] = Math.min(lo[r], q); hi[r] = Math.max(hi[r], q); } }
     return { i, m, lo, hi };
   });
-  const bites = (i) => design.parts.find((p) => p.id === i.part)?.bites, out = [], allowed = (a, b) => bites(a) || bites(b) || touching.some(([x, y]) => [[a, b], [b, a]].some(([p, q]) => (x === p.id || x === p.part) && (y === q.id || y === q.part)));
+  const bites = (i) => design.parts.find((p) => p.id === i.part)?.bites, out = [], meant = (a, b) => touching.some(([x, y]) => [[a, b], [b, a]].some(([p, q]) => (x === p.id || x === p.part) && (y === q.id || y === q.part)));
   for (let a = 0; a < cache.length; a++) for (let b = a + 1; b < cache.length; b++) {
     const A = cache[a], B = cache[b];
-    if ([0, 1, 2].some((k) => A.lo[k] > B.hi[k] - 0.02 || B.lo[k] > A.hi[k] - 0.02) || allowed(A.i, B.i)) continue;
+    if ([0, 1, 2].some((k) => A.lo[k] > B.hi[k] - 0.02 || B.lo[k] > A.hi[k] - 0.02) || bites(A.i) || bites(B.i)) continue;
+    if (meant(A.i, B.i)) { // a graze is what they asked for, a forgotten hole is not
+      const mesh = (q) => design.parts.find((p) => p.id === q.i.part).mesh, v = sunk(mesh(A), A.m, mesh(B), B.m, A.lo.map((u, k) => Math.max(u, B.lo[k])), A.hi.map((u, k) => Math.min(u, B.hi[k])));
+      if (v) out.push({ a: A.i.id, b: B.i.id, volume: v, meant: true }); continue;
+    }
     try {
       const hit = shapes[A.i.part].clone().intersect(rigid(shapes[B.i.part], compose(invert(A.m), B.m)), { simplify: false });
       let v = 0; try { v = Math.abs(volumeOf(hit)); } catch { /* empty */ }

@@ -44,12 +44,14 @@ export function toolbox(R, inside) {
     cylinder: (diameter, height, { at = [0, 0, 0], axis = [0, 0, 1] } = {}) => R.makeCylinder(diameter / 2, height, at, axis),
     tube: (outer, inner, height, { at = [0, 0, 0], axis = [0, 0, 1] } = {}) => R.makeCylinder(outer / 2, height, at, axis).cut(R.makeCylinder(inner / 2, height, at, axis)),
     sphere: (diameter, { at = [0, 0, 0] } = {}) => place(R.makeSphere(diameter / 2), at),
-    /** Extrude [x, y] points, or a replicad drawing, from the XY plane (or another plane). */
-    plate(outline, thickness, { plane = 'XY', origin = 0, round = 0 } = {}) {
+    /** Extrude [x, y] points, or a replicad drawing, from the XY plane (or another plane), to one side of it unless centred. */
+    plate(outline, thickness, { plane = 'XY', origin = 0, round = 0, center = false } = {}) {
       let d = outline;
       if (Array.isArray(outline)) { const pen = R.draw(outline[0]); outline.slice(1).forEach((p) => pen.lineTo(p)); d = pen.close(); }
       if (round) d = d.fillet(round);
-      return d.sketchOnPlane(plane, origin).extrude(thickness);
+      const s = d.sketchOnPlane(plane, origin).extrude(thickness); if (!center) return s;
+      const n = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1], XY: [0, 0, 1], YX: [0, 0, -1], YZ: [1, 0, 0], ZY: [-1, 0, 0], XZ: [0, -1, 0], ZX: [0, 1, 0] }[plane]; if (!n) throw new Error('k.plate: center works with a plane given by name, such as XZ.');
+      return s.translate(n.map((v) => (-v * thickness) / 2));
     },
     /** Spin [radius, z] points about Z. */
     lathe(profile, { at = [0, 0, 0] } = {}) {
