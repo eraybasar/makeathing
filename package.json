@@ -63,6 +63,8 @@
   "devDependencies": {
     "@modelcontextprotocol/ext-apps": "^2.2.0",
     "esbuild": "^0.28.2",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
     "three": "^0.188.0",
     "wrangler": "^4.177.0"
   }

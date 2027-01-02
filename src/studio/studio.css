@@ -1,0 +1,30 @@
+/* The names Pi gives its colours and letters, in the viewer's own, so that a project opens without a change of light. */
+:root {
+	color-scheme: light dark; --ink: light-dark(#182023, #e9eeec); --paper: light-dark(#fff, #171c1e); --bad: light-dark(#b3261e, #ff9c92);
+	--semantic-color-text-primary: var(--ink); --semantic-color-text-secondary: light-dark(#4a565a, #b3bebc); --semantic-color-text-negative: var(--bad); --semantic-color-text-on-primary-fill: light-dark(#fff, #14191a);
+	--semantic-color-background-canvas: light-dark(#e9eceb, #0c0e0f); --semantic-color-background-surface: var(--paper); --semantic-color-background-fill-primary: var(--ink); --semantic-color-background-fill-ghost-neutral-hover: color-mix(in srgb, var(--ink) 8%, transparent);
+	--semantic-color-border-secondary: color-mix(in srgb, var(--ink) 11%, transparent); --semantic-color-focus-ring: light-dark(#2460bb, #7fb2ff);
+	--face: "Avenir Next", "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+	--semantic-typography-ui-primary: 14px/1.45 var(--face); --semantic-typography-ui-secondary: 13px/1.4 var(--face); --semantic-typography-ui-tertiary: 500 11px/1.4 var(--face); --semantic-typography-heading-app-5: 600 17px/1.3 var(--face);
+}
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body { font: var(--semantic-typography-ui-primary); color: var(--ink); background: var(--semantic-color-background-canvas); -webkit-font-smoothing: antialiased; }
+.line { display: block; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 5px; color: inherit; background: none; font: 500 14px/1 var(--face); cursor: pointer; transition: background .14s; }
+.button:hover { background: var(--semantic-color-background-fill-ghost-neutral-hover); }
+.button:disabled { opacity: .45; cursor: default; }
+.button[data-hierarchy=primary] { background: var(--ink); color: var(--semantic-color-text-on-primary-fill); font-weight: 600; } .button[data-hierarchy=primary]:hover:enabled { background: color-mix(in srgb, var(--ink) 86%, var(--paper)); }
+.button[data-hierarchy=secondary] { border-color: color-mix(in srgb, var(--ink) 20%, transparent); }
+:is(button, input, textarea):focus-visible { outline: 2px solid var(--semantic-color-focus-ring); outline-offset: 1px; }
+.tabs { display: flex; }
+.field { width: 100%; padding: 8px 11px; border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); border-radius: 5px; color: inherit; background: light-dark(#ffffff8c, #ffffff0d); font: inherit; resize: none; }
+.field::placeholder { color: var(--semantic-color-text-secondary); opacity: .75; }
+textarea.field { padding: 12px 13px; font-size: 15px; }
+.error { margin: 4px 0 0; color: var(--bad); font: var(--semantic-typography-ui-secondary); overflow-wrap: anywhere; }
+.send { display: flex; align-items: center; gap: 10px; } .send .button { min-height: 38px; padding: 0 18px; white-space: nowrap; } .with { flex: 1; display: flex; flex-wrap: wrap; gap: 5px; }
+.holds { position: relative; display: inline-flex; } .under { position: absolute; top: calc(100% + 6px); right: 0; z-index: 9; }
+.popup { min-width: 210px; padding: 5px; border: 1px solid color-mix(in srgb, var(--ink) 13%, transparent); border-radius: 8px; background: var(--paper); box-shadow: 0 18px 48px -16px #0009; }
+.popup [role=menuitem] { display: flex; align-items: center; width: 100%; padding: 7px 9px; border: 0; color: inherit; background: none; font: inherit; text-align: left; white-space: nowrap; cursor: pointer; } .popup [role=menuitem]:is(:hover, :focus-visible) { background: var(--semantic-color-background-fill-ghost-neutral-hover); outline: none; }
+.asks { position: absolute; bottom: calc(100% + 8px); right: 0; z-index: 9; display: grid; gap: 6px; width: 260px; padding: 14px; } .asks p { margin: 0 0 6px; color: var(--semantic-color-text-secondary); font: var(--semantic-typography-ui-secondary); }
+.viewer { flex: 1; width: 100%; border: 0; }

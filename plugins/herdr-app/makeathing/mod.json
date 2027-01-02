@@ -1,0 +1,6 @@
+{
+  "place": "none",
+  "title": "Makeathing",
+  "overlay": { "kind": "dialog", "width": 440 },
+  "palette": [{ "title": "Makeathing", "command": "mod.open", "args": { "name": "makeathing" }, "group": "Makeathing", "words": "studio 3d design print printer viewer model" }]
+}

@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 import { writeFileSync, readFileSync, mkdirSync, cpSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { pathToFileURL } from 'node:url';
 import { Project } from '../src/project.js';
 import * as say from '../src/report.js';
 
@@ -11,6 +12,7 @@ const HELP = `makeathing <command> [folder]    (folder defaults to here)
 
   new               start a design                       --from windmill (or another example: ${examples.join(', ')})
   serve             open the live viewer                 --port 4870
+  studio            all projects and printers           --port 4890
   setup             what they will print with           --printer a1 (or any) --filament petg (or undecided) --extras enclosure,hardened --needs sun,tough --not-printing
   sketch            show a rough idea at once           --text "box ..." or --file idea.txt --doing "Fitting the drawer" --part drawer --clear
   build             build, report, and draw a picture    --views iso,top --only a,b --section x[:mm] --explode 0.5 --pose lid=90 --picture file.png
@@ -29,7 +31,7 @@ const HELP = `makeathing <command> [folder]    (folder defaults to here)
   mcp               run as an MCP server over stdio
   host              serve it to apps over the web        --port 8787 --host 0.0.0.0 --origin https://your.address`;
 
-const { values: o, positionals: [command, folder = '.'] } = parseArgs({ allowPositionals: true, options: Object.fromEntries(['port', 'views', 'only', 'section', 'explode', 'pose', 'picture', 'printer', 'scene', 'test', 'cells', 'format', 'part', 'out', 'title', 'reason', 'n', 'wait', 'done', 'reply', 'text', 'to', 'filament', 'extras', 'needs', 'file', 'doing', 'from', 'origin', 'host'].map((k) => [k, { type: 'string' }]).concat([['help', { type: 'boolean', short: 'h' }], ['version', { type: 'boolean', short: 'v' }], ['json', { type: 'boolean' }], ['not-printing', { type: 'boolean' }], ['no-supports', { type: 'boolean' }], ['clear', { type: 'boolean' }]])) });
+const { values: o, positionals: [command, folder = '.'] } = parseArgs({ allowPositionals: true, options: Object.fromEntries(['port', 'views', 'only', 'section', 'explode', 'pose', 'picture', 'printer', 'scene', 'test', 'cells', 'format', 'part', 'out', 'title', 'reason', 'n', 'wait', 'done', 'reply', 'text', 'to', 'filament', 'extras', 'needs', 'file', 'doing', 'from', 'origin', 'host', 'with'].map((k) => [k, { type: 'string' }]).concat([['help', { type: 'boolean', short: 'h' }], ['version', { type: 'boolean', short: 'v' }], ['json', { type: 'boolean' }], ['not-printing', { type: 'boolean' }], ['no-supports', { type: 'boolean' }], ['clear', { type: 'boolean' }]])) });
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version;
 const split = (v) => v?.split(',').map((s) => s.trim()).filter(Boolean), project = new Project(folder);
 const slim = (d) => JSON.stringify(d, (k, v) => (['mesh', 'edges', 'field'].includes(k) ? undefined : v), 1);
@@ -40,6 +42,8 @@ const commands = {
   async setup() { const c = { ...(o.printer && { printer: o.printer }), ...(o.filament && { filament: o.filament }), ...(o.extras != null && { extras: split(o.extras) }), ...(o.needs != null && { needs: split(o.needs) }), ...(o['not-printing'] && { printing: false }) }; if (Object.keys(c).length) project.setUp(c); const { largest } = await import('../src/mcp.js'); return say.setUp(project.setup, { usual: Project.usual(), size: project.setup?.any ? await largest(project) : undefined }); },
   async sketch() { if (o.clear) { project.clearSketch(); return 'Sketch cleared.'; } const s = project.sketch({ text: o.file ? readFileSync(o.file, 'utf8') : o.text, doing: o.doing, part: o.part }); return `Showing ${s.shapes.length} shapes${s.doing ? `: ${s.doing}` : ''}.`; },
   async serve() { const { serve } = await import('../src/server.js'), s = await serve(project, { port: +(o.port ?? 4870) }); if (!s.reused) { const stop = () => { s.close(); process.exit(0); }; process.on('SIGINT', stop); process.on('SIGTERM', stop); } return `Viewer: ${s.url}${s.reused ? ' (already running)' : ''}`; },
+  // --with: a module that can start agents where this runs, such as Herdr's. See src/studio.js.
+  async studio() { const { studio } = await import('../src/studio.js'), host = o.with ? await import(pathToFileURL(path.resolve(o.with))) : null, s = await studio({ port: +(o.port ?? 4890), host, folders: project.exists ? [project.dir] : [] }), stop = () => s.close().then(() => process.exit(0)); process.on('SIGINT', stop); process.on('SIGTERM', stop); return `Studio: ${s.url}`; },
   async build() {
     const d = await project.build(), [axis, at] = (o.section ?? '').split(':');
     const image = project.look(d, { views: split(o.views), only: split(o.only), section: axis ? { axis, at: at ? +at : undefined } : undefined, explode: +(o.explode ?? 0), joints: Object.fromEntries((split(o.pose) ?? []).map((s) => { const [k, v] = s.split('='); return [k, +v]; })) });
@@ -66,4 +70,4 @@ const commands = {
 };
 if (o.version) console.log(version);
 else if (o.help || !command) console.log(HELP);
-else if (!Object.hasOwn(commands, command)) { console.error(`Unknown command "${command}".\n\n${HELP}`); process.exitCode = 1; } else try { const out = await commands[command](); if (out) console.log(out); if (!['serve', 'mcp', 'host'].includes(command)) setImmediate(() => process.exit()); } catch (e) { console.error(e.message); process.exit(1); }
+else if (!Object.hasOwn(commands, command)) { console.error(`Unknown command "${command}".\n\n${HELP}`); process.exitCode = 1; } else try { const out = await commands[command](); if (out) console.log(out); if (!['serve', 'studio', 'mcp', 'host'].includes(command)) setImmediate(() => process.exit()); } catch (e) { console.error(e.message); process.exit(1); }

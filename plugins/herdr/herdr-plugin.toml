@@ -1,0 +1,33 @@
+id = "makeathing"
+name = "Makeathing"
+version = "0.1.0"
+min_herdr_version = "0.9.0"
+description = "See the 3D design your agent is making, live in the browser, and send it the comments you pin on a part."
+platforms = ["macos", "linux"]
+
+[[actions]]
+id = "open"
+title = "Makeathing: open the design here"
+description = "Open the viewer for the nearest design.mjs, with a small status pane below."
+contexts = ["pane", "workspace"]
+command = ["node", "open.mjs"]
+
+# Opened by the action, which also makes it small. It runs the viewer's server, so closing it stops the server.
+[[panes]]
+id = "status"
+title = "Makeathing"
+placement = "split"
+command = ["node", "pane.mjs"]
+
+[[actions]]
+id = "studio"
+title = "Makeathing: open the Studio"
+description = "All your 3D projects and printers. New gives an agent in Herdr something to make."
+contexts = ["pane", "workspace", "global"]
+command = ["node", "studio.mjs", "open"]
+
+[[panes]]
+id = "studio"
+title = "Makeathing Studio"
+placement = "tab"
+command = ["node", "studio.mjs"]
