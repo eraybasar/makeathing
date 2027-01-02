@@ -119,4 +119,4 @@ node --test test/herdr.test.js test/studio.test.js
 `open.mjs` is the action, `pane.mjs` the status pane, `studio.mjs` the Studio's action and pane, `agents.mjs`
 what starts agents for it, `screen3d.mjs` a page in a pane, and `lib.mjs` what they share. The mod for the Herdr app starts these programs too, and asks `design.mjs` which
 design a folder has. The Studio's page and server are
-Makeathing's own, in `src/studio/` and `src/studio.js`: `npm run build` makes the page.
+Makeathing's own, in `src/studio/` and `src/studio-page.js`: `npm run build` makes the page.

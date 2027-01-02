@@ -8,7 +8,7 @@ import path from 'node:path';
 
 // Projects and printers are kept in the home folder, so these get one of their own before anything looks there.
 const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'studio-'))); process.env.HOME = process.env.USERPROFILE = home; test.after(() => fs.rmSync(home, { recursive: true, force: true }));
-const { freshFolder, studio, task } = await import('../src/studio.js');
+const { freshFolder, studio, task } = await import('../src/studio-page.js');
 
 const run = async (t, options) => { const s = await studio({ port: 0, ...options }); t.after(() => s.close()); return s.url; };
 const ask = async (url, what, args = {}, headers = { origin: url, 'x-makeathing': '1' }) => { const r = await fetch(`${url}/api/${what}`, { method: 'POST', headers, body: JSON.stringify(args) }); return { status: r.status, answer: r.status === 403 || r.status === 404 ? null : await r.json() }; };
