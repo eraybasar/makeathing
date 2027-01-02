@@ -95,6 +95,16 @@ test('a forgotten hole is found between parts that are meant to touch, and a gra
   for (const turn of [0, 180]) assert.doesNotMatch(await says('k.box(26, 26, 10).cut(k.threadHole(16, 16, { pitch: 3, at: [0, 0, -3] }))', `k.thread(16, 16, { pitch: 3 }).rotate(${turn})`, '[0, 0, -3]'), /CLASH/, `thread at ${turn}`);
 });
 
+test('several shapes are all joined and all cut, and a cut that misses is told', async () => {
+  const b = backend(kernel, load), made = async (shape) => { const s = await b.set({ code: one(shape) }); assert.equal(s.error, null); return s.design; }, size = async (shape) => Math.round((await made(shape)).parts[0].volume);
+  const pegs = "k.box(4, 4, 20, { at: [-10, 0, 0] }), k.box(4, 4, 20, { at: [10, 0, 0] })", plate = 'k.box(40, 20, 10)';
+  assert.equal(await size(`${plate}.cut(${pegs})`), 8000 - 320); assert.equal(await size(`${plate}.cut([${pegs}])`), 8000 - 320); assert.equal(await size(`${plate}.fuse(${pegs})`), 8000 + 320); assert.equal(await size(`${plate}.fuse(${pegs}, { simplify: false })`), 8000 + 320);
+  assert.equal(await size('k.plate(k.drawRectangle(40, 20).cut(k.drawRectangle(4, 4).translate(-10, 0), k.drawRectangle(4, 4).translate(10, 0)), 10)'), 8000 - 320);
+  for (const at of ['[0, 0, -30]', '[0, 12, 0]']) assert.match((await made(`${plate}.cut(${pegs}, k.box(4, 4, 20, { at: ${at} }))`)).warnings.join(), /^A cut took nothing away: its tool spans x -2 to 2, .*middle of the base/);
+  assert.deepEqual((await made(`${plate}.cut(${pegs})`)).warnings, []); // and the one before is forgotten
+  for (const bad of ["'hole'", 'undefined', '']) assert.match((await b.set({ code: one(`${plate}.cut(${bad})`) })).error, /\.cut\(\) takes solids, one or several/);
+});
+
 test('a plate runs to one side of its plane, or to both when centred', async () => {
   const b = backend(kernel, load), spans = async (options) => { const s = await b.set({ code: one(`k.plate([[0, 0], [20, 0], [20, 10], [0, 10]], 6, ${options})`) }); return s.design.parts[0].box.map((v) => v.map((q) => Math.round(q) || 0)); };
   assert.deepEqual(await spans("{ plane: 'XZ' }"), [[0, -6, 0], [20, 0, 10]]); assert.deepEqual(await spans("{ plane: 'XZ', center: true }"), [[0, -3, 0], [20, 3, 10]]);

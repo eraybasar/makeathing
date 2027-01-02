@@ -1,8 +1,10 @@
 // The toolbox handed to a design as its second argument: replicad, plus a few everyday shapes.
 import { electronics } from './kit.js';
+import { several } from './several.js';
 
 /** R: replicad with its kernel set. inside(file): a Blob of a file that belongs to the design, or an error saying why not. */
 export function toolbox(R, inside) {
+  several(R);
   const place = (s, at) => (at && (at[0] || at[1] || at[2]) ? s.translate(at) : s);
   // A ridge swept along a helix and fused to its core. OpenCascade returns nonsense without an error when the two
   // seams line up, so they are kept apart, the volume is checked against the exact one, and other offsets are tried.

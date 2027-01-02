@@ -8,6 +8,7 @@ import { stressTest, paint } from './stress.js';
 import { sheet, stability, thinnest } from './checks.js';
 import { lie } from './lay.js';
 import { sunk } from './overlap.js';
+import { missed } from './several.js';
 import { flaws } from './lint.js';
 import { loose } from './fix.js';
 import { audit, buried, forgotten, readParts, readWires } from './wiring.js';
@@ -64,10 +65,10 @@ function refit(p, parts, instances) {
 
 /** One job on a design: build, check, stress or export. memory: solids remembered from the run before, if any. */
 export async function build(job, { R, k, source, memory = null }) {
-  volumeOf = R.measureVolume; const { made, params, presets } = await evaluate(job, { k, source });
+  volumeOf = R.measureVolume; missed.length = 0; const { made, params, presets } = await evaluate(job, { k, source });
   for (const p of Object.values(made.parts)) if (p && !p.mesh && p.material == null && (p.make ?? 'print') === 'print') p.material = job.setup?.filament ?? 'PLA';
   const look = (id) => { const own = made.parts[id], l = { ...job.looks?.[id] }; if (own.make === 'buy') delete l.material; /* a bought part is what the shop sells */ const drawn = own.make ?? 'print', make = drawn !== 'buy' && PICKS.includes(l.make) ? l.make : drawn, from = make === 'print' ? [job.setup?.filament ?? 'PLA'] : MAKES[make].from; return { make, material: Object.hasOwn(MATERIALS, l.material) ? l.material : make !== drawn && !suits(make, material(own.material).name) ? from[0] : own.material, color: /^#[\da-f]{6}$/i.test(l.color) ? l.color : Object.hasOwn(MATERIALS, l.material) ? undefined : own.color, chosen: !!(l.material || l.color || make !== drawn) }; };
-  const warnings = [], odd = [], shapes = {}, instances = [], parts = [];
+  const warnings = [...new Set(missed)].slice(0, 4).map((w) => `${w} Move the tool so that it goes through, or leave it out. Check each \`at\`: for a box it is the middle of the base, not a corner.`), odd = [], shapes = {}, instances = [], parts = [];
   for (const [id, p] of Object.entries(made.parts)) {
     if (!/^[\w-]+$/.test(id)) throw new Error(`Part name "${id}" may only use letters, digits, _ and -.`);
     const shape = await (p.shape ?? p);
