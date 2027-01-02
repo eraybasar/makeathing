@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Connect a Bambu Lab printer on your network: what it is printing, temperatures, loaded filaments, and the camera of an A1 or P1. It only looks. The idea is from mitsuhiko's pi-3d-printing.
+- An opened project shows its own name at the top, not that of the chat its design was made in.
 - The app is called Makeathing Studio. It was Print shop.
 - The plugin lives in `plugins/pi-roam-studio`. It was `plugins/pi-roam-print-shop`.
 

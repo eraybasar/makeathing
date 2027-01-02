@@ -26,6 +26,11 @@ test('a warm rebuild gives the same solids as a clean one, whatever changes', as
   writeFileSync(path.join(p.dir, 'design.mjs'), TRICKY.replace('30, 20', '40, 20')); same(await p.rebuild(), await p.build()); // edited source, same process
 });
 
+test('a cut that misses is told again when the solid is only remembered', async (t) => {
+  const p = make("export const params = { far: { value: 30, min: 0, max: 30 } }; export default ({ far }, k) => ({ parts: { a: { shape: k.box(20, 20, 10).cut(k.cylinder(4, 20, { at: [far, 0, -5] })) } } });"); t.after(() => p.rest());
+  const told = async (far) => { p.setValues({ far }); return (await p.rebuild()).warnings.length; }; assert.deepEqual([await told(30), await told(30), await told(0), await told(30), await told(0)], [1, 1, 0, 1, 0]);
+});
+
 const LOCKED = `export const params = { gap: { value: 5, min: -5, max: 5 }, bad: { value: false } };
 export default ({ gap, bad }, k) => { if (bad) throw new Error('no such size'); return { title: 'Two', parts: { a: { shape: k.box(10, 10, 10) }, b: { shape: k.box(10, 10, 10), at: [10 + gap, 0, 0] } } }; };`;
 test('sizes come back with the answer, overlaps follow, and a bad size does no harm', async (t) => {

@@ -1,4 +1,4 @@
-# Makeathing
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/eraybasar/makeathing/main/site/media/logo-dark.svg"><img src="https://raw.githubusercontent.com/eraybasar/makeathing/main/site/media/logo-light.svg" alt="Makeathing" width="480"></picture></h1>
 
 **[makeathing.ai](https://makeathing.ai)** · [play with a finished design](https://makeathing.ai/play/) · [for agents](https://makeathing.ai/llms.txt)
 
@@ -46,6 +46,8 @@ Play with the object under real physics in a place that suits it: a toy in the p
 ![The top of the head going on, then the last screw going in](https://raw.githubusercontent.com/eraybasar/makeathing/main/site/media/patch-build.gif)
 
 The build plays as a film you can pause, scrub and step through: beds print layer by layer, glue goes where parts touch, then each part is pressed, screwed or slid home. Each part is turned the way it prints best, and gets break-away supports only where it needs them. With it come 3MF files laid out for your printer, each with a preview picture, STEP, STL, DXF and SVG, cut lists and shopping lists. Or one HTML file to send to a friend.
+
+With [Bambu Studio](https://bambulab.com/download/studio) on the same computer you also get the real printing time, layers and grams for each plate, and one project file with every plate, filament and setting in it.
 
 ### Wire it up
 
@@ -142,6 +144,7 @@ Everything meets in a plain folder, so any mix of agents, editors and people can
 Shapes, volumes and clashes are computed exactly, or close to it. The rest is an estimate.
 
 - **Printers and filaments** in `src/printers.js` are gathered from makers' pages and general knowledge, on the careful side. Check your printer's manual and the label on the spool.
+- **Most printer setups have not been tried on the real machine.** We don't own them. Slicing has been run in Bambu Studio for the 16 of our printers it has settings for, but a file that slices is not yet a good print. Watching a Bambu Lab printer from Makeathing Studio has only been tried against a stand-in we wrote ourselves. [Tell us how yours does](#your-printer-please).
 - **The build film** shows order and direction. Printing time, glue amounts and curing are not to scale.
 - **Stress tests** cover one part under a steady load, using finite elements on a grid. They match beam theory within a few percent on the cases in `test/stress.test.js`. They leave out joints, screws, impact, fatigue, heat and creep. Material figures are typical, not yours.
 - **Physics** treats everything as rigid, and pieces of one object pass through each other. Joints that follow another, such as gears, are kept in step by a motor, so they do not show real gear forces.
@@ -153,6 +156,21 @@ Design files are code. Each build runs under Node's permission model: it can rea
 
 `makeathing host` is the one part meant for the open web, and it runs no design code at all: each design is built in the browser of the person looking at it, inside the frame their app gives the viewer. See [docs/HOSTED.md](docs/HOSTED.md).
 
+## Your printer, please
+
+There are many more printers, nozzles, filaments and changers than we can test, so expect rough edges. Any feedback helps, also "it just worked": [open an issue](https://github.com/eraybasar/makeathing/issues/new?template=printer.yml) with your printer, what you tried and what happened. Leave out your access code and serial number.
+
+Or make it work yourself and send a pull request. These are the places to look:
+
+| What | Where |
+|---|---|
+| Printers, their sizes and what they can use | `src/printers.js` |
+| Slicing, and which profile goes with which printer and filament | `src/studio.js` |
+| The Bambu Studio project file | `src/bambu.js` |
+| Watching a printer: state, loaded filaments, camera | `src/link.js` |
+
+Other slicers and other makers' printers are very welcome.
+
 ## Contributing
 
 ```bash
@@ -161,3 +179,7 @@ npm install && npm run build && npm link
 ```
 
 `npm test` runs everything. `docs/ANALYSIS.md` has the feature comparison and the roadmap. MIT licensed; see `THIRD_PARTY.md` for the parts that are not ours.
+
+## Thanks
+
+To [mitsuhiko](https://github.com/mitsuhiko), whose [pi-3d-printing](https://github.com/mitsuhiko/pi-3d-printing) gave us the ideas for the Bambu Studio project file, the numbers from the slicer and the live view of the printer. The code here is our own.

@@ -3,6 +3,7 @@ import { heat, scaleTop } from './codec.js';
 import { picture } from './raster.js';
 import { lengthNote } from './wiring.js';
 import { told } from './lint.js';
+import { clock } from './math.js';
 import { FILAMENTS, NEEDS, suited, usable, recommend } from './printers.js';
 const n = (v, d = 1) => (Number.isFinite(v) ? +v.toFixed(d) : 'over 100');
 const at = (p) => p.map((v) => n(v, 0)).join(', ');
@@ -37,27 +38,32 @@ export function built(d, setup) {
   if (d.joints.length) lines.push(`Joints: ${d.joints.map((j) => `${j.id} (${j.type}${j.range ? ` ${j.range.join(' to ')}` : ''}${j.follows ? `, follows ${j.follows.joint} x${j.follows.ratio ?? 1}` : ''})`).join(', ')}.`);
   if (d.wires?.length) { lines.push(`Cables: ${d.wires.length}, drawn in the picture and followed as joints move.`); for (const w of d.wires) lines.push(`- ${w.id}: ${w.a.label} to ${w.b.label}, ${lengthNote(w)}; ${w.cores.map((c) => `${c.from} to ${c.to}`).join(', ')}${w.crosses.length ? `; crosses ${w.crosses.join(', ')}` : ''}`); for (const p of d.power) lines.push(`Power: ${p.from} gives ${p.volts} V${p.amps ? `, ${p.amps} A` : ''}; ${p.feeds.join(', ')} can draw ${p.draw} A together.`); if (d.parts.some((p) => p.nominal)) lines.push('Sizes of bought electronics are typical ones and differ between sellers: tell them to measure theirs before printing.'); }
   for (const f of d.flaws ?? []) lines.push(`BROKEN: ${told(f.part, f)}`);
-  for (const c of d.clashes) lines.push(c.unknown ? `UNKNOWN: could not compare ${c.a} with ${c.b}.` : `CLASH: ${c.a} and ${c.b} share ${n(c.volume, 0)} mm3.`);
+  for (const c of d.clashes) lines.push(c.unknown ? `UNKNOWN: could not compare ${c.a} with ${c.b}.` : `CLASH: ${c.a} and ${c.b} share ${n(c.volume, 0)} mm3.${c.meant ? SUNK : ''}`);
   for (const w of d.warnings) lines.push(`WARNING: ${w}`);
   lines.push(d.stability.tip ? `Standing on its lowest points, it tips past ${n(d.stability.tip, 0)} degrees.` : 'It cannot stand by itself on its lowest points.');
   if (d.risks.length) lines.push(`Stated risks: ${d.risks.join(', ').replace(/\.$/, '')}. Have someone qualified check it before use.`);
   return lines.join('\n');
 }
+const SUNK = ' They are listed in `touching`, but this is far more than a thread or a press fit: one runs through solid material of the other. Cut a hole for it, and check where both sit.';
 export function checked(d) {
   const l = [];
   for (const f of d.flaws ?? []) l.push(`BROKEN: ${told(f.part, f)}`);
-  for (const c of d.clashes) l.push(c.unknown ? `UNKNOWN: could not compare ${c.a} with ${c.b}.` : `CLASH at rest: ${c.a} and ${c.b} share ${n(c.volume, 0)} mm3.`);
-  for (const c of d.swept) l.push(`CLASH in motion: with ${c.joint} near ${n(c.value, 0)}, ${c.a} and ${c.b} share ${n(c.volume, 0)} mm3.`);
+  for (const c of d.clashes) l.push(c.unknown ? `UNKNOWN: could not compare ${c.a} with ${c.b}.` : `CLASH at rest: ${c.a} and ${c.b} share ${n(c.volume, 0)} mm3.${c.meant ? SUNK : ''}`);
+  for (const c of d.swept) l.push(`CLASH in motion: with ${c.joint} near ${n(c.value, 0)}, ${c.a} and ${c.b} share ${n(c.volume, 0)} mm3.${c.meant ? SUNK : ''}`);
   for (const [id, r] of Object.entries(d.print)) l.push(`Print ${id}: ${r.size.map((v) => n(v)).join(' x ')} mm on the bed, ${n(r.contact / 100)} cm2 of contact. ${r.notes.map((q) => q[0].toUpperCase() + q.slice(1)).join('. ')}.`);
   if (!(d.flaws ?? []).length) l.push('Every part is a sound, closed solid.');
   for (const w of d.warnings) l.push(`WARNING: ${w}`);
   return l.length ? `${l.join('\n')}\nChecked against ${d.printer.name}. Joints were tried at seven positions, one at a time.` : 'No clashes found.';
 }
 export function stressed(r) {
-  const l = [`${r.verdict.toUpperCase()}: ${r.title}`, `Part ${r.part} in ${r.material}, load ${r.force.map((v) => n(v)).join(', ')} N.`,
+  const l = [`${r.verdict.toUpperCase()}: ${r.title}`, `Part ${r.part} in ${r.material}, load ${r.force.map((v) => n(v)).join(', ')} N. Held at ${['x', 'y', 'z'].map((a, i) => `${a} ${n(r.holds[0][i])}${n(r.holds[0][i]) === n(r.holds[1][i]) ? '' : ` to ${n(r.holds[1][i])}`}`).join(', ')}.`,
     `Highest stress ${n(r.peak)} MPa near ${at(r.peakAt)}, against ${n(r.strength * r.infill)} MPa${r.infill < 1 ? ` (${r.strength} at ${n(r.infill * 100, 0)} % infill)` : ''}. Margin ${n(r.margin, 2)}, needs ${r.need}.${Number.isFinite(r.layerMargin) ? ` Between printed layers the margin is ${n(r.layerMargin, 2)}.` : ''}`,
     `Bends ${n(r.bend, 2)} mm${r.maxBend != null ? `, limit ${r.maxBend}` : ''}.`];
   if (r.contactPeak > r.peak * 1.3) l.push(`Right at the clamp or load patch it reads ${n(r.contactPeak)} MPa. That comes partly from the idealised contact, and is not in the margin.`);
+  if (r.rough && r.verdict === 'estimated pass') l.push(`Its thinnest wall is only ${r.wallCells} cells across, so this reads it roughly. Counted down for that, the margin is still ${n(r.rough.margin, 2)}. The part need not be thicker.`);
+  const ample = r.verdict === 'estimated pass' && (r.rough?.margin ?? r.margin) > 10 * r.need;
+  if (ample && r.besides) l.push('WARNING: the load lands right where the part is held, so this tests almost nothing. Set `fix` to where the wall, desk or screws really hold it, and test again.');
+  else if (ample) l.push('That is far more than it needs: plastic and time are wasted. Make it slimmer and test again, or tell them so and offer a slimmer one.');
   for (const x of r.limits) l.push(`FAILS: ${x}.`); for (const x of r.doubts) l.push(`UNSURE: ${x}.`);
   if (r.assumes) l.push(`Assumes: ${r.assumes}`);
   l.push(`${r.cells} cells, ${r.wallCells} across the thinnest wall. One part, steady load. Leaves out joints, screws, impact, fatigue and heat.`);
@@ -65,6 +71,12 @@ export function stressed(r) {
 }
 export function simulated(list) {
   return list.map((r) => [`${r.verdict.toUpperCase()}: ${r.title}, ${r.seconds} s`, ...r.checks.map((c) => `${c.ok ? 'ok' : 'FAILS'}: ${c.what} (got ${n(c.got)})`), ...Object.entries(r.bodies).map(([k, b]) => `- ${k}: slid ${n(b.moved)} mm, dropped ${n(b.dropped)} mm, ${k in r.joints ? 'turns with its joint' : `leans ${n(b.tilt)} degrees`}`), ...Object.entries(r.joints).map(([k, v]) => `- joint ${k} at ${n(v)}`), r.settled == null ? 'Still moving at the end.' : `Came to rest after ${n(r.settled)} s.`, ...r.warnings.map((w) => `WARNING: ${w}`)].join('\n')).join('\n\n');
+}
+export function sliced(r) {
+  return [`Sliced by Bambu Studio for ${r.profile}, ${r.process}: ${clock(r.seconds)}, ${n(r.grams)} g in all.`,
+    ...r.plates.map((p, i) => `Plate ${i + 1}, ${p.name}: ${clock(p.seconds)}${p.layers ? `, ${p.layers} layers` : ''}, ${n(p.grams)} g (${p.parts.join(', ')})`),
+    ...r.spools.map((s) => `${s.material} ${s.color}: ${n(s.grams)} g, ${n(s.meters)} m, with "${s.profile}"${s.slot ? `. In the printer: ${s.slot}, ${s.loaded}${s.near ? '' : ', another colour'}` : ''}`),
+    ...r.warnings.map((w) => `WARNING: ${w}`), ...(r.tooBig.length ? [`TOO BIG, left out: ${r.tooBig.join(', ')}`] : []), 'An estimate by the slicer. Nothing has been sent to a printer.'].join('\n');
 }
 export function planned(p) {
   const l = [];

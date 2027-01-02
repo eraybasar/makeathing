@@ -4,13 +4,14 @@
 import { createHash } from 'node:crypto';
 import { statSync } from 'node:fs';
 import path from 'node:path';
+import { missed } from './several.js';
 
 const KEEP = 500;
 const short = (s) => createHash('sha256').update(s).digest('base64url').slice(0, 24);
 class Unknown extends Error {}
 
 export function remember({ R, k }, dir) {
-  const names = new WeakMap(), kept = new Map(), facts = new Map();
+  const names = new WeakMap(), kept = new Map(), facts = new Map(), said = new Map(); // said: what was noted while a solid was made, to be noted again when it is only looked up
   const put = (map, key, value) => { map.delete(key); map.set(key, value); if (map.size > KEEP) { const [old, v] = map.entries().next().value; map.delete(old); if (v instanceof R.Shape) v.delete(); } };
   const get = (map, key) => { const v = map.get(key); if (v !== undefined) { map.delete(key); map.set(key, v); } return v; };
   const nameOf = (shape) => { let n = names.get(shape); if (!n) names.set(shape, n = short(`solid ${shape.constructor.name} ${shape.serialize()}`)); return n; };
@@ -35,8 +36,8 @@ export function remember({ R, k }, dir) {
   }
   const label = (make) => { try { return short(make()); } catch { return null; } };
   const once = (key, make) => {
-    const had = key && get(kept, key); if (had) return had.clone();
-    const done = (s) => { if (key && s instanceof R.Shape) { names.set(s, key); put(kept, key, s.clone()); } return s; };
+    const had = key && get(kept, key); if (had) { missed.push(...(said.get(key) ?? [])); return had.clone(); } const from = missed.length;
+    const done = (s) => { if (key && s instanceof R.Shape) { names.set(s, key); put(kept, key, s.clone()); if (missed.length > from) said.set(key, missed.slice(from)); } return s; };
     const out = make(); return typeof out?.then === 'function' ? out.then(done) : done(out);
   };
 

@@ -123,6 +123,44 @@ export const Catalog = obj({
 export type Catalog = Static<typeof Catalog>;
 export type Printer = Catalog["printers"][number];
 
+const Heat = nullable(obj({ now: num(), to: num() }));
+/** A printer connected over the network, and what it says it is doing. Never its access code. */
+export const Link = obj({
+	serial: str(),
+	name: str(),
+	printer: str(),
+	/** Its camera sends pictures this can show. */
+	camera: bool(),
+	open: bool(),
+	/** Why it is not open. */
+	why: str(),
+	now: nullable(
+		obj({
+			at: str(),
+			state: oneOf("idle", "preparing", "printing", "paused", "done", "failed", "unknown"),
+			job: str(),
+			percent: nullable(num()),
+			layer: nullable(num()),
+			layers: nullable(num()),
+			minutes: nullable(num()),
+			nozzle: Heat,
+			bed: Heat,
+			chamber: Heat,
+			tip: nullable(num()),
+			/** How many things it complains about. */
+			trouble: int(),
+			spools: arr(
+				obj({ slot: str(), material: str(), color: str(), name: str(), id: str(), left: nullable(num()) }),
+			),
+		}),
+	),
+});
+export type Link = Static<typeof Link>;
+/** A printer heard on the network. `printer`: its model, where it is a known one. */
+export const Heard = obj({ serial: str(), host: str(), name: str(), printer: nullable(str()) });
+export type Heard = Static<typeof Heard>;
+const Serial = str({ min: 1, max: 60 });
+
 const Folder = str({ min: 1, max: 4_000 });
 
 /**
@@ -137,6 +175,8 @@ export const Shop = shop.remote("shop", {
 	state: { viewer: bool() },
 	methods: {
 		projects: method(obj({}), arr(Project)),
+		/** What the project in `folder` is called; `null` where it is none of them. */
+		called: method(obj({ folder: Folder }), nullable(str())),
 		/** The model of the project as it is now, made first where there is none. `again`: also if it failed before. */
 		model: method(obj({ folder: Folder, again: opt(bool()) }), Model),
 		setups: method(obj({}), Setups),
@@ -154,6 +194,23 @@ export const Shop = shop.remote("shop", {
 			str(),
 		),
 		drop: method(obj({ id: str() })),
+		links: method(obj({}), arr(Link)),
+		/** Listens for printers for a few seconds. */
+		nearby: method(obj({}), arr(Heard)),
+		/** Connects a printer, to look at and nothing else; answers its serial number. */
+		link: method(
+			obj({
+				host: str({ min: 1, max: 60 }),
+				serial: Serial,
+				code: str({ min: 1, max: 40 }),
+				name: str({ max: 60 }),
+				printer: str({ min: 1, max: 100 }),
+			}),
+			str(),
+		),
+		unlink: method(obj({ serial: Serial })),
+		/** What its camera sees: base64 of a JPEG. */
+		picture: method(obj({ serial: Serial }), str()),
 		/** Uses a setup from now on, or for the project in `folder` as well. */
 		choose: method(obj({ id: str(), folder: opt(Folder) })),
 		/** A new project: an empty design in a session of its own, whose agent `model` is. */

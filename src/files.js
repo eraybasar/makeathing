@@ -48,8 +48,8 @@ export function threemf(items, title = 'Makeathing', picture) {
 /** What to assume until someone says: the bed size most people have. */
 export const COMMON = PRINTERS.find((p) => p.short === 'A1');
 
-/** Lay the printed parts out on as few beds as a simple shelf packing manages. One material to a bed: they want different heat, and most do not stick to each other. */
-export function beds(design, printer = COMMON, { gap = 6, supports = true } = {}) {
+/** Lay the printed parts out on as few beds as a simple shelf packing manages. One material to a bed: they want different heat, and most do not stick to each other. by: what else has to be the same on a bed. */
+export function beds(design, printer = COMMON, { gap = 6, supports = true, by = (part) => part.material } = {}) {
   const [W, D, H] = printer.size, items = [], tooBig = [];
   for (const part of design.parts.filter((p) => p.make === 'print')) {
     let turned = placement({ rotate: part.printRotate ?? [0, 0, 0] }), b = bounds(part.mesh.positions, turned);
@@ -58,21 +58,21 @@ export function beds(design, printer = COMMON, { gap = 6, supports = true } = {}
     if (b.size[0] > W || b.size[1] > D || b.size[2] > H) { tooBig.push(part.id); continue; }
     for (let i = 0; i < part.count; i++) items.push({ part, turned, b, support });
   }
-  const order = [...new Set(items.map((i) => i.part.material))]; items.sort((a, b) => order.indexOf(a.part.material) - order.indexOf(b.part.material) || b.b.size[1] - a.b.size[1]);
+  const order = [...new Set(items.map((i) => by(i.part)))]; items.sort((a, b) => order.indexOf(by(a.part)) - order.indexOf(by(b.part)) || b.b.size[1] - a.b.size[1]);
   const plates = [];
   for (const it of items) {
     const [w, d] = it.b.size; let spot = null;
     for (const p of plates) {
-      if (p.material !== it.part.material) continue; const row = p.rows.find((r) => r.x + w <= W && d <= r.depth);
+      if (p.by !== by(it.part)) continue; const row = p.rows.find((r) => r.x + w <= W && d <= r.depth);
       if (row) { spot = [p, row.x, row.y]; row.x += w + gap; break; }
       if (p.y + d <= D) { p.rows.push({ x: w + gap, y: p.y, depth: d }); spot = [p, 0, p.y]; p.y += d + gap; break; }
     }
-    if (!spot) { const p = { rows: [{ x: w + gap, y: 0, depth: d }], y: d + gap, items: [], material: it.part.material }; plates.push(p); spot = [p, 0, 0]; }
+    if (!spot) { const p = { rows: [{ x: w + gap, y: 0, depth: d }], y: d + gap, items: [], material: it.part.material, by: by(it.part) }; plates.push(p); spot = [p, 0, 0]; }
     spot[0].items.push({ part: it.part, x: spot[1], y: spot[2], ...it });
   }
   for (const p of plates) {
     const w = Math.max(...p.items.map((i) => i.x + i.b.size[0])), d = Math.max(...p.items.map((i) => i.y + i.b.size[1]));
-    p.items = p.items.map((i) => { const to = translation([i.x - i.b.min[0] + (W - w) / 2, i.y - i.b.min[1] + (D - d) / 2, -i.b.min[2]]); return { part: i.part, matrix: compose(to, i.turned), ...(i.support && { support: { ...i.support, matrix: to } }) }; }); delete p.rows; delete p.y;
+    p.items = p.items.map((i) => { const to = translation([i.x - i.b.min[0] + (W - w) / 2, i.y - i.b.min[1] + (D - d) / 2, -i.b.min[2]]); return { part: i.part, matrix: compose(to, i.turned), ...(i.support && { support: { ...i.support, matrix: to } }) }; }); delete p.rows; delete p.y; delete p.by;
   }
   return { printer, plates, tooBig };
 }

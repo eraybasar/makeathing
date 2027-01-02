@@ -85,9 +85,9 @@ Everything in [replicad](https://replicad.xyz) is on `k`, plus shortcuts:
 
 | | |
 |---|---|
-| `k.box(x, y, z, { at, round, center })` | base centred on `at`; `round: 4` rounds upright edges, `round: { all: 2 }` rounds all |
+| `k.box(x, y, z, { at, round, center })` | `at` is the middle of its base, never a corner: it runs x/2 and y/2 to each side and z up from there, so `k.box(40, 20, 10)` spans x -20 to 20, y -10 to 10, z 0 to 10. `center: true` centres z too. `round: 4` rounds upright edges, `round: { all: 2 }` rounds all |
 | `k.cylinder(d, h, { at, axis })` `k.tube(outer, inner, h, …)` `k.sphere(d, { at })` | diameters, not radii |
-| `k.plate(points or drawing, thickness, { plane, origin, round })` | extrude an outline; `plane: 'XZ'` extrudes along -Y |
+| `k.plate(points or drawing, thickness, { plane, origin, round, center })` | extrude an outline, to one side only: in `'XY'` z runs 0 to thickness, in `'XZ'` (points are x, z) y runs 0 to **minus** thickness, in `'YZ'` x runs 0 to thickness. `center: true` puts half on each side: use it whenever other shapes sit on the middle line, as boxes and cylinders do |
 | `k.draw([x, y]).lineTo([x, y]).threePointsArcTo(end, via).close()` | an outline with arcs, for `k.plate`. Points are pairs. Only the names ending in `To` take absolute points; `threePointsArc`, `line`, `hLine`, `vLine` take distances |
 | `k.lathe([[r, z], …])` | spin a profile about Z |
 | `k.gear({ teeth, module, width, bore })` | meshes at `(teethA + teethB) * module / 2`; turn one by half a tooth |
@@ -101,9 +101,9 @@ Everything in [replicad](https://replicad.xyz) is on `k`, plus shortcuts:
 | `await k.step('file.step')` `await k.stl('file.stl')` `await k.text('Hi', { size, depth, font: 'x.ttf' })` | files in the project |
 | `k.fit.press .snug .slide .loose` | 0.1, 0.2, 0.35, 0.6 mm to add to a hole's diameter for printed fits |
 
-Methods: `.fuse(b)` `.cut(b)` `.intersect(b)` `.translate([x,y,z])` `.rotate(deg, origin, axis)` `.mirror('XZ')` `.fillet(r, e => e.inPlane('XY', 30))` `.chamfer(…)` `.shell(t, f => f.inPlane('XY', 30))`. Edge finders: `inDirection('Z')`, `inPlane(plane, offset)`, `ofCurveType('CIRCLE')`, `containsPoint`, `either([…])`, `not(…)`. Drawings: `k.draw([x,y]).lineTo().hLine().vLine().sagittaArc(dx, dy, sag).tangentArc(dx, dy).close()`, `k.drawCircle(r)`, `k.drawPolysides(r, n)`, then `.cut` `.fuse` `.offset`, `.sketchOnPlane('XY', z).extrude(h)` or `.loftWith(other)`. Use `.clone()` on a shape you use twice.
+Methods: `.fuse(b, c, …)` `.cut(b, c, …)` `.intersect(b)` `.translate([x,y,z])` `.rotate(deg, origin, axis)` `.mirror('XZ')` `.fillet(r, e => e.inPlane('XY', 30))` `.chamfer(…)` `.shell(t, f => f.inPlane('XY', 30))`. Edge finders: `inDirection('Z')`, `inPlane(plane, offset)`, `ofCurveType('CIRCLE')`, `containsPoint`, `either([…])`, `not(…)`. Drawings: `k.draw([x,y]).lineTo().hLine().vLine().sagittaArc(dx, dy, sag).tangentArc(dx, dy).close()`, `k.drawCircle(r)`, `k.drawPolysides(r, n)`, then `.cut` `.fuse` `.offset`, `.sketchOnPlane('XY', z).extrude(h)` or `.loftWith(other)`. Use `.clone()` on a shape you use twice.
 
-Fillet last, and one group at a time. "OpenCascade error" nearly always means a radius bigger than its neighbours allow. Overlap shapes by 0.1 or more before fusing: faces that only touch fail. List a screw and its nut in `touching`: comparing two threads can take minutes and stop the build.
+Fillet last, and one group at a time. "OpenCascade error" nearly always means a radius bigger than its neighbours allow. The report says when a cut took nothing away: that hole is not there. Overlap shapes by 0.1 or more before fusing: faces that only touch fail. List a screw and its nut in `touching: [['screw', 'nut']]`: comparing two threads exactly can take minutes and stop the build. It lets them graze, no more: the hole still has to be cut, and the report says when it is missing. Never list a pair to silence a clash.
 
 ## Joints
 
@@ -227,12 +227,12 @@ Also `anchor: true` (the base is fixed to a wall or bench), `drive: { crank: 360
 
 ```js
 tests: {
-  coat: { title: 'Heavy coat on the hook', part: 'hook', fix: '-y',
+  coat: { title: 'Heavy coat on the hook', part: 'hook', fix: { box: [[-20, -1, 0], [20, 0.5, 60]] },   // the back, where it lies on the wall
           loads: [{ at: { near: [0, 60, 12], radius: 8 }, kg: 5 }],   // or force: [x, y, z] in newtons
           margin: 3, maxBend: 2, infill: 0.6, assumes: 'Coat of 2.5 kg, doubled for tugging' },
 }
 ```
-Regions are a side (`'+z'`), `{ box: [min, max] }`, `{ near, radius }`, any with `side`. Coordinates are the part's own. Pick `margin` for the stakes: about 2 for a trinket, 3 or more where failing would break something. `infill` scales strength, a rough guess for prints that are not solid. Set `printRotate`, since printed layers pull apart more easily than they snap: left out, the part is laid for easy printing, and nobody asked it to be strong.
+`fix` is where the wall, desk or screws really hold it, never the side that takes the load: a desk clamp is held on the inside of its jaws. The report says where it was held: check it. Regions are a side (`'+z'`), `{ box: [min, max] }`, `{ near, radius }`, any with `side`. Coordinates are the part's own. Pick `margin` for the stakes: about 2 for a trinket, 3 or more where failing would break something. `infill` scales strength, a rough guess for prints that are not solid. Set `printRotate`, since printed layers pull apart more easily than they snap: left out, the part is laid for easy printing, and nobody asked it to be strong.
 
 Never loosen a margin or raise a material's strength to turn a FAIL into a pass. UNSURE is not a pass.
 
@@ -254,6 +254,10 @@ The viewer plays the plan as a film that can be scrubbed: the beds print, the pa
 - `up`: which side of the work faces up, such as `'-z'` to turn it over for the feet.
 
 One kind of joint per step. Glue goes in its own step, with the dry fit before it. Order the steps so hands and tools can reach. Printed parts go on beds in a 3MF by themselves, sawn parts become a cut list, and `buy` parts a shopping list.
+
+`infill` on a printed part says how full it is, 0 to 1: `infill: 1` makes pins, clips and thin loaded parts solid. It goes into the Bambu Studio project. In a plain 3MF the slicer decides, so tell them.
+
+If Bambu Studio is on their computer, `slice` gives the real time, layers and grams for each plate and catches parts that do not slice: run it before you call a print ready. `export` with format `bambu` writes one project with every plate, filament and setting. Without it, say that the numbers are guesses.
 
 ## Design well
 

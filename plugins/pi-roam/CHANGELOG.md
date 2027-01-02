@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- With Bambu Studio on this computer: real printing time and grams for each plate, and one project file with every plate, filament and setting.
+- Named sets of sizes under Adjust, the design's own and yours.
 - Designs, exports and added files of any size open: what is over Pi's limit for one message travels in parts.
 
 ## [0.1.0] - 2026-12-25

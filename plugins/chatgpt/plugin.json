@@ -14,14 +14,14 @@
         "displayName": "Makeathing",
         "shortDescription": "Design things you can make",
         "longDescription": "Say what you need, and see it take shape in 3D beside the chat.\n\nMakeathing turns your idea into an exact model with real sizes. Tell it which printer and filament you have, and it designs to fit them.\n\n- Turn the design round, look inside it and take it apart\n- Drag a size and see the part rebuilt\n- Pin a comment on a part to ask for a change\n- Test balance, motion and strength. These are estimates, not proof\n- Follow a build film with parts, tools and steps\n- Export 3MF, STL, STEP or DXF\n\nGood for hooks, brackets, boxes, stands, lamps, toys, small machines and furniture.\n\nFree and open source. No account. Works best on a computer. Not for weapons or weapon parts.",
-        "developerName": "Makeathing",
+        "developerName": "Eray Basar",
         "category": "Creativity",
         "capabilities": ["Design parametric 3D models", "Check fit, balance and strength", "Plan assembly and shopping", "Export files for printing and CAD"],
         "websiteURL": "https://makeathing.ai",
         "supportURL": "https://makeathing.ai/support/",
         "privacyPolicyURL": "https://makeathing.ai/privacy/",
         "termsOfServiceURL": "https://makeathing.ai/terms/",
-        "defaultPrompt": ["Design a headphone hook for the edge of my desk.", "Make a desk tidy for pens, clips and sticky notes.", "Design a phone stand that charges my phone upright."],
+        "defaultPrompt": ["Design a wall hook for my headphones.", "Make a desk tidy for pens, clips and sticky notes.", "Design a phone stand that charges my phone upright."],
         "brandColor": "#2457C5",
         "brandColorDark": "#8FB0FF",
         "composerIcon": "./assets/icon.svg",
@@ -32,9 +32,9 @@
           "positive": [
             {
               "description": "Design a simple printed part from a full request",
-              "prompt": "Use Makeathing to design a headphone hook that clamps on a 25 mm thick desk edge. I have a Bambu Lab A1 and PETG.",
+              "prompt": "Use Makeathing to design a wall hook for headphones, fixed with two 4 mm screws. I have a Bambu Lab A1 and PETG.",
               "tools_triggered": "guide, setup, build, result",
-              "expected_behavior": "The 3D viewer opens with a hook that has a gap for a 25 mm desk. The assistant reads the result, fixes any warning it finds, and sums up the size and weight and how to export the file."
+              "expected_behavior": "The 3D viewer opens with a hook that has two screw holes in its back plate. The assistant reads the result, fixes any warning it finds, and sums up the size and weight and how to export the file."
             },
             {
               "description": "Ask for the printer before designing",

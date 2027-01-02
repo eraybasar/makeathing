@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { Project } from './project.js';
 import { apply, bounds, pose, turn, IDENTITY } from './math.js';
 import { wireMeshes } from './wiring.js';
+import { link, links, nearby, picture, unlink } from './link.js';
 import { PRINTERS, POPULAR, FILAMENTS, EXTRAS, findPrinter, ownPrinter, slings, suited, usable } from './printers.js';
 
 const MADE = 2; // raise it when models are made differently, so that they are all made again
@@ -27,7 +28,7 @@ function state(p) {
   for (const f of [...p.sources().map((s) => path.join(p.dir, s)), ...['values.json', 'looks.json', 'setup.json'].map((n) => p.file(n))]) try { const s = fs.statSync(f); seen.push([f, s.size, s.mtimeMs]); changed = Math.max(changed, s.mtimeMs); } catch { /* not there */ }
   return { changed, stamp: short(JSON.stringify(seen)) };
 }
-/** Its title as written, for before it was ever built. */
+/** Its title as written, for before it was built as it is now. */
 const titleIn = (dir) => { const s = fs.readFileSync(path.join(dir, 'design.mjs'), 'utf8'), m = s.slice(Math.max(0, s.indexOf('export default'))).match(/\btitle:\s*(['"`])((?:\\.|(?!\1).)*)\1/); return m && !m[2].includes('${') ? m[2].replace(/\\(.)/g, '$1') : null; };
 const printing = (s) => (!s ? null : { printer: s.printer?.name ?? null, any: !!s.any, filament: s.filament ?? null, extras: s.extras ?? [], printing: s.printing !== false });
 
@@ -39,7 +40,7 @@ export function projects({ root = usualRoot(), folders = [] } = {}) {
     const real = fs.realpathSync(dir); const begun = fs.existsSync(path.join(real, 'design.mjs')); if (seen.has(real) || (!begun && !folders.includes(dir))) continue; seen.add(real);
     if (!begun) { out.push({ folder: real, begun, name: path.basename(real), changed: fs.statSync(real).mtimeMs, stamp: '', versions: 0, setup: null, facts: null, model: 'none', why: '' }); continue; } // known from elsewhere, nothing written yet
     const p = new Project(real), { changed, stamp } = state(p), kept = read(`${modelOf(real)}.json`), fresh = kept?.stamp === stamp, made = kept?.facts && fs.existsSync(`${modelOf(real)}.mesh`);
-    out.push({ folder: real, begun, name: kept?.facts?.title || titleIn(real) || path.basename(real), changed, stamp, versions: p.versions().length, setup: printing(p.setup), facts: kept?.facts ?? null, model: fresh && kept.why ? 'failed' : made ? (fresh ? 'ready' : 'old') : 'none', why: fresh ? kept.why ?? '' : '' });
+    out.push({ folder: real, begun, name: (fresh && kept.facts?.title) || titleIn(real) || kept?.facts?.title || path.basename(real), changed, stamp, versions: p.versions().length, setup: printing(p.setup), facts: kept?.facts ?? null, model: fresh && kept.why ? 'failed' : made ? (fresh ? 'ready' : 'old') : 'none', why: fresh ? kept.why ?? '' : '' });
   } catch { /* a folder that cannot be read is no project */ }
   return out.sort((a, b) => b.changed - a.changed || a.name.localeCompare(b.name));
 }
@@ -153,7 +154,7 @@ export function catalog() {
 }
 
 if (process.send && process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const does = { projects, setups, catalog, keep, drop: ({ id }) => drop(id), choose: ({ id, folder }) => choose(id, folder), model: async ({ folder, again }) => { const m = await model(folder, { again }); return { ...m, data: m.data && m.data.toString('base64') }; } };
+  const does = { projects, setups, catalog, keep, drop: ({ id }) => drop(id), choose: ({ id, folder }) => choose(id, folder), links, nearby, link, unlink: ({ serial }) => unlink(serial), picture: async ({ serial }) => (await picture(serial)).toString('base64'), model: async ({ folder, again }) => { const m = await model(folder, { again }); return { ...m, data: m.data && m.data.toString('base64') }; } };
   process.on('disconnect', () => process.exit());
   process.on('message', async ({ n, ask, args }) => { try { if (!Object.hasOwn(does, ask)) throw new Error(`No "${ask}" here.`); process.send({ n, answer: (await does[ask](args ?? {})) ?? null }); } catch (e) { process.send({ n, failed: String(e?.message ?? e) }); } });
 }

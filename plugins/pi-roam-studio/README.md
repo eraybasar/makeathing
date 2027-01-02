@@ -12,6 +12,8 @@ A Pi Roam app for the things you make: all your 3D projects in one gallery, and 
   conversation about it, and opens both in the 3D view.
 - **Pick a printer.** Keep the printers you use, each with its nozzle, filament and extras, and pick one the same way.
   Agents design for the one in use.
+- **Watch it print.** Connect a Bambu Lab printer on your network and see what it is doing, how warm it is and what is
+  loaded. On an A1 or P1 you see its camera too. Makeathing only looks: it never starts, stops or changes a print.
 
 ## Install
 
@@ -43,6 +45,8 @@ The plugin keeps no copy of your projects or settings. It reads what every harne
 | Projects | `~/Makeathing`, and the folder of every 3D design in your Pi |
 | The printer in use | `~/.makeathing/setup.json`, and `.makeathing/setup.json` in a project with one of its own |
 | The printers you keep | `~/.makeathing/printers.json` |
+| Connected printers, with their access codes | `~/.makeathing/links.json`, which only you can read. Disconnect removes the code |
+| What was loaded last, so slicing can pick the right settings | `~/.makeathing/loaded.json` |
 | 3D models for the gallery | `~/.makeathing/gallery`, made once for each state of a project. You can delete them |
 
 While a project's model is made, the edges of an empty cube stand in its place. If its design doesn't build, the panel says so and
@@ -59,6 +63,10 @@ can read the comments you pin. It starts no agent.
 - **The nozzle's size is kept, not yet used.** Makeathing sizes its snap fits and screws for a 0.4 mm nozzle.
 - **New offers a dozen printers first.** They are current models of the makers that sell most; the others Makeathing
   knows are under **Other printers…**. The drawings are our own simple ones, not the makers' models.
+- **Watching a printer is new and not tried on real machines yet.** It works against a stand-in we wrote. It needs the
+  printer's access code from its network settings, and may need its LAN mode. X1, P2 and H2 printers show no camera, since theirs
+  is a video stream. If yours doesn't connect, [please tell us](https://github.com/eraybasar/makeathing/issues/new?template=printer.yml), or
+  mend `src/link.js`.
 - **Printers come from Makeathing's list.** One of your own that an agent set up shows here and can be used, not edited.
 
 ## Work on it

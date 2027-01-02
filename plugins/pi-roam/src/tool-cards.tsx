@@ -17,6 +17,7 @@ const WORDS = {
 	simulate: ["cardSimulated", "cardSimulating"],
 	stress: ["cardStressed", "cardStressing"],
 	plan: ["cardPlanned", "cardPlanning"],
+	slice: ["cardSliced", "cardSlicing"],
 	export: ["cardExported", "cardExporting"],
 	version: ["cardSaved", "cardSaving"],
 	feedback: ["cardFeedback", "cardReading"],

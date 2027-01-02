@@ -2,7 +2,7 @@
 
 Last changed: {date}
 
-These terms cover the Makeathing service in chat apps such as ChatGPT, at mcp.makeathing.ai. It is run by {publisher}, {address}. By using it you accept them. The software itself is open source under the [MIT licence](https://github.com/eraybasar/makeathing/blob/main/LICENSE), which applies to your own copy.
+These terms cover the Makeathing service in chat apps such as ChatGPT and Grok, at mcp.makeathing.ai. It is run by {publisher}, {address}. By using it you accept them. The software itself is open source under the [MIT licence](https://github.com/eraybasar/makeathing/blob/main/LICENSE), which applies to your own copy.
 
 ## What you get
 
@@ -30,7 +30,7 @@ The service is provided as it is, with no promise that it is free of faults or f
 
 ## Not affiliated
 
-Makeathing is an independent project. It is not made, endorsed or run by OpenAI, Anthropic or any printer maker.
+Makeathing is an independent project. It is not made, endorsed or run by OpenAI, xAI, Anthropic or any printer maker.
 
 ## Questions
 

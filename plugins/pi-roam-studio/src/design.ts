@@ -47,6 +47,7 @@ const Step = oneOf(
 	"simulate",
 	"stress",
 	"plan",
+	"slice",
 	"export",
 	"version",
 	"feedback",

@@ -73,3 +73,5 @@ export function pose(design, values = {}) {
   }
   return out;
 }
+/** Seconds, as people say them: 2 h 5 min. */
+export const clock = (s) => { const m = Math.max(1, Math.round(s / 60)), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : `${m} min`; };

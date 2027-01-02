@@ -94,6 +94,21 @@ it("lists the projects, makes a model, and opens one in one session", async () =
 	});
 });
 
+it("calls a project by its own name, whatever the session it is in is about", async () => {
+	await serve("pi-roam", "pi-roam-studio");
+	const mine = (await owner(t!, context)) as Extract<PiRoamPrincipal, { kind: "person" }>;
+	await as(mine, async (ctx) => {
+		await make(folder, "Design a small cable clip", mine.person, ctx);
+		const shop = await ctx.get(Shop, {});
+		await until(shop.viewer, (on) => on, within("the 3D view", ctx));
+		assert.equal(await shop.called({ folder }, ctx), "Block");
+		await shop.model({ folder }, ctx);
+		writeFileSync(join(folder, "design.mjs"), DESIGN.replace("'Block'", "'Round block'"));
+		assert.equal(await shop.called({ folder }, ctx), "Round block", "renamed, before it is built again");
+		assert.equal(await shop.called({ folder: root }, ctx), null);
+	});
+});
+
 it("starts a new project in a folder and a session of its own, and tells its agent so", async () => {
 	t = await testServer({ plugins: [...stage("pi-roam", "pi-roam-studio"), TEST_MODEL_PROVIDER] }, context);
 	const mine = (await owner(t, context)) as Extract<PiRoamPrincipal, { kind: "person" }>;
@@ -139,6 +154,18 @@ it("keeps, uses and removes printers", async () => {
 		await assert.rejects(shop.choose({ id, folder: root }, ctx), /no project in/);
 		await shop.drop({ id }, ctx);
 		assert.ok((await shop.setups({}, ctx)).list.every((setup) => !setup.kept));
+	});
+});
+
+it("has no printer connected at first, and says why one can't be", async () => {
+	await serve("pi-roam-studio");
+	await as(await owner(t!, context), async (ctx) => {
+		const shop = await ctx.get(Shop, {});
+		assert.deepEqual(await shop.links({}, ctx), []);
+		const one = { host: "printer", serial: "01P00TEST00001", code: "12345678", name: "", printer: "Bambu Lab A1" };
+		await assert.rejects(shop.link(one, ctx), /address looks like/);
+		await assert.rejects(shop.picture({ serial: one.serial }, ctx), /not connected any more/);
+		await shop.unlink({ serial: one.serial }, ctx);
 	});
 });
 

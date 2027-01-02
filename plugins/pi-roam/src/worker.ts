@@ -160,10 +160,16 @@ const STEPS: readonly Spec[] = [
 	},
 	{ step: "plan", reads: true, about: "Shopping list, cut list, filament and assembly steps.", takes: {} },
 	{
+		step: "slice",
+		reads: true,
+		about: "What the print really takes: time, layers and grams for each plate, from Bambu Studio on this computer. Can take a minute. Sends nothing to a printer.",
+		takes: { printer: opt(str({ max: 100 })) },
+	},
+	{
 		step: "export",
-		about: "Writes files into the design's `exports` folder: step, stl, 3mf (print beds), dxf, svg, or html (the viewer in one file).",
+		about: "Writes files into the design's `exports` folder: step, stl, 3mf (print beds), bambu (one Bambu Studio project with every plate, filament and setting; needs Bambu Studio on this computer), dxf, svg, or html (the viewer in one file).",
 		takes: {
-			format: oneOf("step", "stl", "3mf", "dxf", "svg", "html"),
+			format: oneOf("step", "stl", "3mf", "bambu", "dxf", "svg", "html"),
 			part: opt(str({ max: 80 })),
 			make: opt(str({ max: 20 })),
 			printer: opt(str({ max: 100 })),

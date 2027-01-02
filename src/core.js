@@ -9,6 +9,7 @@ import { lie, supportsFor } from './lay.js';
 import { placement } from './math.js';
 import { dxf, svg, chain, beds, bedName, cutList, COMMON } from './files.js';
 import { bedFile, partFile } from './plate.js';
+import { bambuFile, plates } from './bambu.js';
 import { flaws, lint, told } from './lint.js';
 import { film, joinOf, toolOf, TOOLS } from './film.js';
 import { FILAMENTS, suited, recommend } from './printers.js';
@@ -55,6 +56,8 @@ export class Core {
     const scenes = Object.keys(d.scenes).length ? d.scenes : { default: SCENE }, pick = id ? [id] : Object.keys(scenes);
     return pick.map((k) => { if (!scenes[k]) throw new Error(`No scene called "${k}". This design has: ${Object.keys(scenes).join(', ')}.`); return simulate(RAPIER, d, scenes[k], k); });
   }
+  /** Every setting Bambu Studio has for these beds: { settings, area }. Overridden on a computer, which may have it. */
+  async fitted() { throw new Error('A Bambu Studio project needs Makeathing and Bambu Studio on a computer. The 3MF works everywhere.'); }
   /** Returns [{ name, data }]. */
   async export(format, { part, make, printer, supports = true } = {}) {
     if (make && !Object.hasOwn(MAKES, make)) throw new Error(`make is one of ${Object.keys(MAKES).join(', ')}.`);
@@ -67,8 +70,13 @@ export class Core {
     if (format === 'step') return Promise.all(chosen.map(async (p) => ({ name: named(p, 'step'), data: await job({ format, part: p.id }), note: p.count > 1 ? `Make ${p.count}` : '' })));
     if (format === 'stl') return chosen.filter((p) => part || p.make !== 'buy').map((p) => ({ name: named(p, 'stl'), data: partFile(p, { supports, print: p.make === 'print', bed: printer.size }), note: [supports && p.make === 'print' && supportsFor(p, placement({ rotate: p.printRotate })) ? 'With supports to break off' : '', broken(p)].filter(Boolean).join('. ') }));
     if (format === '3mf') { const r = beds({ ...d, parts: chosen.map((p) => (part ? { ...p, make: 'print', printRotate: p.printRotate ?? lie(p.mesh, printer.size).rotate } : p)) }, printer, { supports }); if (!r.plates.length) throw new Error(r.tooBig.length ? `Too big for ${printer.name}: ${r.tooBig.join(', ')}.` : 'No part is marked make: "print".'); return r.plates.map((p, i) => ({ name: r.plates.length > 1 ? bedName(r.plates, i) : `${part ?? 'print'}.3mf`, data: bedFile(p, d.title), note: [r.tooBig.length ? `Left out, too big: ${r.tooBig.join(', ')}` : '', p.items.some((i) => i.support) ? `With supports to break off: ${[...new Set(p.items.filter((i) => i.support).map((i) => i.part.id))].join(', ')}` : '', ...new Set(p.items.map((i) => i.part))].map((q) => (typeof q === 'string' ? q : broken(q))).filter(Boolean).join('. ') })); }
+    if (format === 'bambu') {
+      const r = plates({ ...d, parts: chosen }, printer, { supports }); if (!r.plates.length) throw new Error(r.tooBig.length ? `Too big for ${printer.name}: ${r.tooBig.join(', ')}.` : 'No part is marked make: "print".');
+      const fit = await this.fitted(r.plates, printer, d.title); // all its settings: a project without them is not one Bambu Studio can be trusted to open
+      return [{ name: `${part ?? 'print'}-bambu.3mf`, data: bambuFile(r.plates, printer, { title: d.title, ...fit }), note: [`${r.plates.length} plate${r.plates.length > 1 ? 's' : ''}, one filament each, set up for the ${printer.name}`, r.tooBig.length ? `Left out, too big: ${r.tooBig.join(', ')}` : '', ...[...new Set(r.plates.flatMap((p) => p.items.map((i) => i.part)))].map(broken)].filter(Boolean).join('. ') }];
+    }
     if (format === 'dxf' || format === 'svg') { const flat = chosen.filter((p) => part || ['laser', 'hand'].includes(p.make)); if (!flat.length) throw new Error('No part is marked make: "laser" or "hand". Name one with part.'); return Promise.all(flat.map(async (p) => { const loops = chain((await job({ format: 'outline', part: p.id })).loops.flat()); return { name: named(p, format), data: (format === 'dxf' ? dxf : svg)(loops), note: p.count > 1 ? `Cut ${p.count}` : '' }; })); }
-    throw new Error('Format must be step, stl, 3mf, dxf or svg.');
+    throw new Error('Format must be step, stl, 3mf, bambu, dxf or svg.');
   }
   /** Convex pieces for the physics, by part. */
   async hulls(d) { const RAPIER = (await import('@dimforge/rapier3d-compat')).default; await RAPIER.init(); const out = {}; this.shells ??= new Map();

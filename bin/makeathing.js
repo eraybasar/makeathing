@@ -20,7 +20,8 @@ const HELP = `makeathing <command> [folder]    (folder defaults to here)
   simulate          run physics scenes                   --scene name
   stress            run a stress test                    --test name --cells 16000 --picture file.png
   plan              shopping list, cut list, steps
-  export            write files                          --format step|stl|3mf|dxf|svg|html --part name --make order|machine|laser --no-supports --out folder
+  slice             real time, layers and grams           --printer p1s   (needs Bambu Studio on this computer)
+  export            write files                          --format step|stl|3mf|bambu|dxf|svg|html --part name --make order|machine|laser --no-supports --out folder
   save              keep a version                       --title "Thicker hook" --reason "It bent"
   versions          list them
   restore           go back                              --n 3
@@ -57,6 +58,7 @@ const commands = {
     return out.join('\n\n');
   },
   async plan() { return say.planned(project.plan(await project.build())); },
+  async slice() { const { find } = await import('../src/mcp.js'), r = await project.slice({ supports: !o['no-supports'], printer: o.printer ? find(o.printer) : undefined }); return o.json ? slim(r) : say.sliced(r); },
   async export() { const { write, find } = await import('../src/mcp.js'); return say.exported(await write(project, o.format ?? 'step', { part: o.part, make: o.make, supports: !o['no-supports'], printer: o.printer ? find(o.printer) : undefined }, o.out)); },
   async save() { await project.build(); const v = project.commit(o.title, o.reason); return v.unchanged ? `Nothing changed since v${v.n}.` : `Saved v${v.n}: ${v.title}`; },
   async versions() { return project.versions().map((v) => `v${v.n} ${v.at.slice(0, 16)} ${v.title}${v.reason ? `: ${v.reason}` : ''}`).join('\n') || 'No versions yet.'; },

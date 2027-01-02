@@ -41,7 +41,9 @@ export async function serve(project, { port = 4870 } = {}) {
     const before = state; let d; busy = (async () => { try { d = await project.rebuild(); } catch { /* reported by the next build */ } busy = null; })(); await busy;
     if (d && state === before) { Object.assign(state.design, { clashes: d.clashes }); state.rough = false; tell('checked', { clashes: d.clashes, turn: state.turn }); } if (again) { again = false; rebuild({ quick: !careful }); }
   };
-  const extras = () => ({ versions: project.versions().map(({ n, title, reason, at }) => ({ n, title, reason, at })), feedback: project.feedback().slice(-30).map(({ id, text, status, reply, at, targets }) => ({ id, text, status, reply, at, parts: [...new Set((targets ?? []).map((t) => t.part).filter(Boolean))] })), status: project.json('status.json', null), ...shelf(), sketch: project.drawn, materials: MATERIALS, kinds: KINDS, dir: path.basename(project.dir) });
+  const extras = () => ({ versions: project.versions().map(({ n, title, reason, at }) => ({ n, title, reason, at })), feedback: project.feedback().slice(-30).map(({ id, text, status, reply, at, targets }) => ({ id, text, status, reply, at, parts: [...new Set((targets ?? []).map((t) => t.part).filter(Boolean))] })), status: project.json('status.json', null), ...shelf(), sketch: project.drawn, materials: MATERIALS, kinds: KINDS, dir: path.basename(project.dir), presets: project.presets, slices: project.slices(project.bed(state?.design)), sliced: cut?.stamp === stampOf() ? cut.result : null });
+  /** The last slicing, for as long as nothing it depends on has changed. */
+  let cut = null; const stampOf = (supports = cut?.supports) => `${project.fingerprint()}|${JSON.stringify(project.setup)}|${JSON.stringify(project.atPrinter(project.bed(state?.design)))}|${supports}`;
   const body = (req) => new Promise((ok, no) => { const c = []; let size = 0; req.on('data', (d) => { size += d.length; if (size > LIMIT) { no(new Error('That file is too large.')); req.destroy(); } else c.push(d); }); req.on('end', () => ok(Buffer.concat(c))); req.on('error', no); });
 
   const routes = {
@@ -52,6 +54,8 @@ export async function serve(project, { port = 4870 } = {}) {
     'POST /api/values': async (q, data) => { project.setValues(JSON.parse(data)); do await rebuild({ quick: true, by: q.get('by') }); while (busy); return { ...state, ...extras() }; },
     'POST /api/looks': async (q, data) => { project.setLooks(JSON.parse(data)); await rebuild({ quick: true }); return {}; },
     'POST /api/stress': async (q, data) => project.stress(JSON.parse(data).test, { field: true }),
+    'POST /api/slice': async (q, data) => { const { supports = true } = JSON.parse(data), stamp = stampOf(supports); if (cut?.stamp !== stamp) cut = { stamp, supports, result: await project.slice({ supports }) }; return cut.result; },
+    'POST /api/preset': (q, data) => { const { name, values, drop } = JSON.parse(data); if (drop) project.dropPreset(name); else project.keepPreset(name, values); tell('extras'); return { presets: project.presets }; },
     'POST /api/check': async () => { const c = await project.check(); return { clashes: c.clashes, swept: c.swept, print: c.print }; },
     'POST /api/feedback': (q, data) => { const { picture, ...note } = JSON.parse(data); if (!String(note.text ?? '').trim()) throw new Error('Say what to change.'); const item = project.addFeedback(note, picture ? Buffer.from(picture.split(',')[1], 'base64') : null); tell('extras'); return item; },
     'POST /api/save': (q, data) => { const v = project.commit(JSON.parse(data).title); tell('extras'); return v; },
@@ -89,7 +93,7 @@ export async function serve(project, { port = 4870 } = {}) {
   const stamp = (f) => { try { return fs.statSync(project.file(f)).mtimeMs; } catch { return 0; } }; let made = stamp('setup.json'); const seen = () => { made = stamp('setup.json'); };
   print = project.exists ? project.fingerprint() : ''; let extra = '';
   timer = setInterval(() => { // polling, because file events are unreliable across editors and network drives
-    try { const p = project.exists ? project.fingerprint() : ''; if (p !== print && !busy) { print = p; if (p) rebuild(); } if (!busy && stamp('setup.json') !== made) { seen(); if (p) rebuild({ quick: true }); } const e = ['feedback.json', 'versions.json', 'status.json', 'sketch.json'].map(stamp).join(); if (e !== extra) { extra = e; tell('extras'); } } catch { /* a file is mid-save */ }
+    try { const p = project.exists ? project.fingerprint() : ''; if (p !== print && !busy) { print = p; if (p) rebuild(); } if (!busy && stamp('setup.json') !== made) { seen(); if (p) rebuild({ quick: true }); } const e = ['feedback.json', 'versions.json', 'status.json', 'sketch.json', 'presets.json'].map(stamp).join(); if (e !== extra) { extra = e; tell('extras'); } } catch { /* a file is mid-save */ }
   }, 500);
   const close = () => { clearInterval(timer); clearTimeout(settle); project.rest(); for (const c of clients) c.end(); server.close(); try { fs.rmSync(project.file('server.json')); } catch { /* gone */ } };
   return { url, close };

@@ -12,7 +12,7 @@ import { beds, bedName } from '../files.js';
 import { bedFile, partFile } from '../plate.js';
 import { told } from '../lint.js';
 import { tray as trayOf } from '../tray.js';
-import { compose, translation, pose } from '../math.js';
+import { clock, compose, translation, pose } from '../math.js';
 import { film, TOOLS } from '../film.js';
 import { Loom } from './loom.js';
 import { lengthNote, lit as shining } from '../wiring.js';
@@ -117,7 +117,7 @@ function head() {
   const v = S.state?.versions ?? [], d = D();
   title.title = d?.about ?? ''; versions.replaceChildren(...[!shared && !local && menu(v.length ? `v${v.at(-1).n}` : 'Versions', () => [h('button', { onclick: () => attempt(async () => { closeMenus(); const r = await api.post('save', { title: 'Saved from the viewer' }); toast(r.unchanged ? `Nothing changed since v${r.n}` : `Saved v${r.n}`); await extras(); }) }, 'Save this as a version'), ...[...v].reverse().map((q) => h('button', { title: 'Go back to this version', onclick: () => attempt(async () => { closeMenus(); toast(`Going back to v${q.n}…`, 0); S.edits = {}; await api.post('restore', { n: q.n }); }) }, `v${q.n}  ${q.title}`, h('small', {}, `${new Date(q.at).toLocaleString()}${q.reason ? `. ${q.reason}` : ''}`)))])].filter(Boolean));
   right.replaceChildren(...[d && menu([icon('export'), h('span', {}, 'Export')], () => { const run = (format) => () => { closeMenus(); save(format); }, has = (m) => d.parts.some((p) => p.make === m); return [
-      has('print') && h('button', { onclick: run('3mf') }, '3MF for printing', h('small', {}, 'Printed parts, laid out on beds')), h('button', { onclick: run('stl') }, 'STL', h('small', {}, 'Every made part, one file each')),
+      has('print') && h('button', { onclick: run('3mf') }, '3MF for printing', h('small', {}, 'Printed parts, laid out on beds')), has('print') && S.state.slices && h('button', { onclick: run('bambu') }, 'Bambu Studio project', h('small', {}, 'All plates, filaments and settings in one file')), h('button', { onclick: run('stl') }, 'STL', h('small', {}, 'Every made part, one file each')),
       !shared && h('button', { onclick: run('step') }, 'STEP', h('small', {}, 'Exact solids for other CAD programs')), !shared && (has('laser') || has('hand')) && h('button', { onclick: run('dxf') }, 'DXF outlines', h('small', {}, 'Flat parts, for a laser or knife')),
       !shared && !local && h('button', { onclick: () => attempt(async () => { closeMenus(); toast('Running the tests and packing the page…', 0); await download('/api/share'); toast(''); }) }, 'Page to share', h('small', {}, 'One HTML file that works offline'))].filter(Boolean); }), ...(local?.acts() ?? []), toggle].filter(Boolean));
 }
@@ -178,7 +178,7 @@ function designPanel(fresh) {
       d.wires?.length > 0 && section('Cables', h('span', { class: 'muted' }, d.wires.length)), d.wires?.length > 0 && h('div', { class: 'leads wide' }, d.wires.map((w) => h('p', { title: w.cores.map((c) => `${c.from} to ${c.to}`).join(', '), onpointerenter: () => { loom.lit = w.id; stage.draw(); }, onpointerleave: () => { loom.lit = null; stage.draw(); } }, h('span', { class: 'dots' }, w.cores.slice(0, 6).map((x) => h('i', { style: `background:${w.sheath?.color ?? x.color}` }))), h('span', { class: 'grow' }, w.label), h('span', { class: 'muted' }, `${fmt(Math.ceil(w.length / 5) * 5, 0)} mm`)))),
     ] : [
       h('div', { class: 'readouts' }, readout('Mass', ...grams(d.stability.mass).split(' ')), d.stability.tip ? readout('Tips over at', fmt(d.stability.tip), '°') : readout('Standing', 'not by itself')),
-      d.params.length > 0 && section('Sizes', Object.keys(values()).length > 0 && !shared && h('button', { class: 'quiet', onclick: () => { S.edits = {}; push({}); } }, 'Reset')), shared && d.params.length > 0 && h('p', {}, 'Sizes are fixed in a shared page.'), ...d.params.map(row),
+      d.params.length > 0 && section('Sizes', Object.keys(values()).length > 0 && !shared && h('button', { class: 'quiet', onclick: () => { S.edits = {}; push({}); } }, 'Reset')), shared && d.params.length > 0 && h('p', {}, 'Sizes are fixed in a shared page.'), ...presets(d), ...d.params.map(row),
       ...plastics(d),
       free.length > 0 && section('Joints', free.some((j) => stage.values[j.id]) && h('button', { class: 'quiet', onclick: homeJoints }, 'Reset')), ...free.map(jointRow), ...d.joints.filter((j) => j.follows).map((j) => { const { joint, ratio } = leader(d, j); return h('p', { class: 'follow', onpointerenter: () => showJoint(j), onpointerleave: () => showJoint(null) }, h('span', {}, j.label), h('span', { class: 'muted' }, `turns with ${joint.label}, × ${fmt(ratio, 2)}`)); }),
     ]),
@@ -540,8 +540,9 @@ function makePanel(fresh) {
   const standing = S.bare ? beds(d, S.state.bed).plates.some((p) => p.items.some((i) => i.support)) : layout.plates.some((p) => p.items.some((i) => i.support));
   const spoolsHow = [...new Set(printed.map((p) => p.material))].map((id) => [id, S.state.filaments[id]]).filter(([, q]) => q?.nozzle);
   const printing = [h('div', { class: 'does' }, h('span', { class: 'split' }, h('button', { class: 'ink', onclick: () => save('3mf') }, 'Download'), h('button', { class: 'ink', 'aria-label': 'Other formats', 'aria-expanded': open.has('files'), onclick: flip('files') }, icon('down'))), h('button', { class: 'link', 'aria-expanded': open.has('how'), onclick: flip('how') }, 'How to print')),
-    standing && h('label', { class: 'row', title: 'Thin walls that hold what would hang in the air. Turn them off to use your slicer’s own.' }, 'Supports', h('input', { type: 'checkbox', class: 'switch', checked: !S.bare, onchange: (e) => { S.bare = !e.target.checked; makeTab(); } })),
-    open.has('files') && h('div', { class: 'does small2' }, h('button', { onclick: () => save('3mf') }, '3MF, laid out'), h('button', { onclick: () => save('stl') }, 'STL'), !shared && h('button', { onclick: () => save('step') }, 'STEP')),
+    standing && h('label', { class: 'row', title: 'Thin walls that hold what would hang in the air. Turn them off to use your slicer’s own.' }, 'Supports', h('input', { type: 'checkbox', class: 'switch', checked: !S.bare, onchange: (e) => { S.bare = !e.target.checked; S.state.sliced = null; makeTab(); } })),
+    open.has('files') && h('div', { class: 'does small2' }, h('button', { onclick: () => save('3mf') }, '3MF, laid out'), S.state.slices && h('button', { onclick: () => save('bambu') }, 'Bambu Studio'), h('button', { onclick: () => save('stl') }, 'STL'), !shared && h('button', { onclick: () => save('step') }, 'STEP')),
+    S.state.slices && reckoned(),
     open.has('how') && h('div', { class: 'body' }, h('p', {}, on ? `Laid out for your ${on.name}.` : `Laid out for a ${layout.printer.size.slice(0, 2).join(' × ')} mm bed.`), h('p', {}, layout.plates.some((p) => p.items.some((i) => i.support)) ? 'Open the 3MF in your slicer and keep each part the way it lies. The supports are already in it, so leave the slicer’s own supports off, print in layers of 0.2 mm or finer with a brim so they stay put, and snap them away once the print is cool.' : S.bare && standing ? 'Open the 3MF in your slicer, keep each part the way it lies, and turn on supports there: some of these need them.' : 'Open the 3MF in your slicer and keep each part the way it lies. Nothing here needs support.'), ...spoolsHow.map(([id, q]) => h('p', {}, `${q.label ?? id}: about ${q.nozzle} °C nozzle, ${q.bed} °C bed${q.dry ? '. Dry it first' : ''}. The label on the spool wins.`)))];
   // Parts someone else makes, or that are cut from sheet: the files to send off.
   const filesFor = (m) => MAKES[m].file && h('button', { class: 'ink', onclick: () => save(shared ? 'stl' : MAKES[m].file, { make: m }) }, `${shared ? 'STL' : MAKES[m].file.toUpperCase()} file${d.parts.filter((p) => p.make === m).length > 1 ? 's' : ''}`);
@@ -558,6 +559,20 @@ function makePanel(fresh) {
     printed.length > 0 && stageOf(beds2, `Print the ${printed[0].label.toLowerCase()}${n > 1 ? ` and ${n - 1} more` : ''}`, printing), layout.tooBig.length > 0 && h('p', { class: 'fail' }, `Too big for ${on ? `your ${on.name}` : 'this bed'}: ${layout.tooBig.join(', ')}`),
     m.guessed && rest.length > 0 && h('p', { class: 'unsure' }, 'These steps are worked out from the shapes. Ask your agent to write the real ones.'),
     ...groups.map(([kind, list], n) => (kind === 'wire' ? stageOf(list, list.length > 1 ? 'Wire it up' : list[0][0].title, groups.findIndex(([k]) => k === 'wire') === n && wiring()) : stageOf(list, !n ? 'Put it together' : groups.slice(n + 1).some(([k]) => k === 'build') ? 'Build on' : 'Finish it'))))], fresh); if (deck) deck.k = null; still = !fresh; reflect(); still = false;
+}
+/** What the slicer on this computer says it takes, or the button that asks it. */
+function reckoned() {
+  const r = S.state.sliced; if (!r) return h('div', { class: 'does' }, h('button', { class: 'link', disabled: S.slicing, onclick: () => attempt(async () => { S.slicing = true; makePanel(); try { S.state.sliced = await api.post('slice', { supports: !S.bare }); } finally { S.slicing = false; if (S.tab === 'make') makePanel(); } }) }, S.slicing ? 'Slicing…' : 'Real time and filament'));
+  return h('div', { class: 'body cut' }, h('p', { class: 'dark' }, `${clock(r.seconds)}, ${grams(r.grams)}`), h('table', {}, r.plates.map((p, i) => h('tr', { title: p.layers ? `${p.layers} layers` : '' }, h('td', {}, h('i', { style: `background:${hex(r.spools[p.spool]?.color)}` }), `Plate ${i + 1}, ${r.spools[p.spool]?.material ?? ''}`), h('td', {}, `${clock(p.seconds)}, ${grams(p.grams)}`)))),
+    r.spools.filter((s) => s.slot).map((s) => h('p', {}, h('i', { class: 'dot', style: `background:${hex(s.color)}` }), s.near ? ` ${s.material} is loaded in ${s.slot}` : [` ${s.material} is not loaded in this colour. Nearest: `, h('i', { class: 'dot', style: `background:${hex(s.loaded)}` }), ` ${s.slot}`])), r.warnings.map((w) => h('p', { class: 'fail' }, w)), h('p', {}, `Worked out by Bambu Studio for the ${r.printer}.`));
+}
+/** Named sets of sizes: the design's own, and those the person kept. */
+function presets(d) {
+  const own = d.presets ?? [], mine = S.state.presets, can = !shared && mine, all = [...own, ...(mine ?? []).filter((p) => !own.some((q) => q.name === p.name)).map((p) => ({ ...p, mine: true }))]; if (shared || !d.params.length || (!all.length && !can)) return [];
+  const now = Object.fromEntries(d.params.map((p) => [p.id, p.value])), at = (p) => d.params.every((q) => (q.id in p.values ? p.values[q.id] : q.initial) === now[q.id]);
+  const change = (body) => attempt(async () => { S.state.presets = (await api.post('preset', body)).presets; S.naming = false; designPanel(); });
+  return [all.length > 0 && h('div', { class: 'presets', role: 'group', 'aria-label': 'Presets' }, all.map((p) => h('span', { class: at(p) ? 'on' : '' }, h('button', { 'aria-pressed': at(p), onclick: () => { S.edits = {}; push({ ...p.values }); } }, p.name), p.mine && h('button', { class: 'only-icon', 'aria-label': `Forget ${p.name}`, onclick: () => change({ name: p.name, drop: true }) }, icon('close'))))),
+    can && (S.naming ? h('form', { class: 'row naming', onsubmit: (e) => { e.preventDefault(); const name = e.target.elements.name.value.trim(); if (name) change({ name, values: now }); } }, h('input', { name: 'name', placeholder: 'Name these sizes', maxlength: 40, 'aria-label': 'Name these sizes', autofocus: '', onkeydown: (e) => { if (e.key === 'Escape') { S.naming = false; designPanel(); } } }), h('button', { class: 'ink' }, 'Keep')) : !all.some(at) && Object.keys(values()).length > 0 && h('button', { class: 'link', onclick: () => { S.naming = true; designPanel(); side.querySelector('.naming input')?.focus(); } }, 'Keep these sizes'))].filter(Boolean);
 }
 /** Little pictures of parts, drawn once and kept until the part changes. */
 const thumbs = new Map();

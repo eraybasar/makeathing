@@ -1,0 +1,29 @@
+name: My printer
+description: How Makeathing does with your printer. "It just worked" helps too.
+title: "Printer: "
+labels: [printer]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out your printer's access code and serial number.
+  - type: input
+    id: printer
+    attributes: { label: Printer, placeholder: "Bambu Lab P1S with AMS, 0.4 mm nozzle" }
+    validations: { required: true }
+  - type: input
+    id: filament
+    attributes: { label: Filament, placeholder: "PETG" }
+  - type: dropdown
+    id: part
+    attributes:
+      label: What did you try?
+      multiple: true
+      options: [Printing a 3MF or STL, The Bambu Studio project, Slicing for time and grams, Watching the printer in Makeathing Studio, Something else]
+    validations: { required: true }
+  - type: textarea
+    id: result
+    attributes: { label: What happened?, description: "What worked, what didn't, and any message you saw. A photo of the print is great." }
+    validations: { required: true }
+  - type: input
+    id: versions
+    attributes: { label: Versions, placeholder: "makeathing 0.2.0, Bambu Studio 2.9, macOS 26" }

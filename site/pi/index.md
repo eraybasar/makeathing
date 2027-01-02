@@ -15,7 +15,7 @@ Start with Makeathing. Add the Studio when you want all your projects and printe
 | Folder | `plugins/pi-roam` | `plugins/pi-roam-studio` |
 
 - **Makeathing.** Change sizes, take a design apart, try it, follow the build. A comment pinned on a part arrives in the chat, and the agent knows which part is meant.
-- **Makeathing Studio.** Projects and printers are 3D objects, and what comes to the front shows how it moves. Start a project with a sentence, and pick the printer agents design for. An opened project has the same 3D view, with its chat.
+- **Makeathing Studio.** Projects and printers are 3D objects, and what comes to the front shows how it moves. Start a project with a sentence, and pick the printer agents design for. An opened project has the same 3D view, with its chat. It can also connect to a Bambu Lab printer on your network and show progress, temperatures and loaded filaments. It only looks, and is not yet tried on a real printer.
 
 ## Install
 

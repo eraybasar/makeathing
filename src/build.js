@@ -7,6 +7,8 @@ import { suited, usable } from './printers.js';
 import { stressTest, paint } from './stress.js';
 import { sheet, stability, thinnest } from './checks.js';
 import { lie } from './lay.js';
+import { sunk } from './overlap.js';
+import { missed } from './several.js';
 import { flaws } from './lint.js';
 import { loose } from './fix.js';
 import { audit, buried, forgotten, readParts, readWires } from './wiring.js';
@@ -26,6 +28,14 @@ const place = (v, what) => { if (v != null && !SETTINGS.includes(v)) throw new E
 const list = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const vec = (v, what) => { if (!Array.isArray(v) || v.length !== 3 || !v.every(Number.isFinite)) throw new Error(`${what} must be three numbers, got ${JSON.stringify(v)}.`); return v; };
 
+/** How full a part is printed, 0 to 1. Nothing: as the slicer usually does. */
+const full = (v, id) => { if (v == null) return null; if (typeof v !== 'number' || !(v >= 0 && v <= 1)) throw new Error(`${id}: infill is a share from 0 to 1, where 1 is solid.`); return v; };
+/** The design's own named sets of sizes, only those that fit its sliders. */
+const presetsOf = (source, params) => Object.entries(source.presets ?? {}).map(([name, set]) => {
+  if (!set || typeof set !== 'object') throw new Error(`Preset "${name}" should be sizes by name, like { width: 40 }.`);
+  for (const id of Object.keys(set)) if (!params.some((p) => p.id === id)) throw new Error(`Preset "${name}" sets "${id}", which is not in params.`);
+  return { name, values: { ...set } };
+});
 /** Asks the design for its parts. source: the design's module. */
 async function evaluate({ values, setup }, { k, source }) {
   if (typeof source.default !== 'function') throw new Error('design.mjs must `export default` a function (params, k) => ({ parts, ... }).');
@@ -37,7 +47,7 @@ async function evaluate({ values, setup }, { k, source }) {
   k.setup = { printer: setup?.printer ? { name: setup.printer.name, size: [...setup.printer.size] } : null, filament: setup?.filament ?? null };
   const made = await source.default(Object.fromEntries(params.map((p) => [p.id, p.value])), k);
   if (!made?.parts || !Object.keys(made.parts).length) throw new Error('The design returned no parts.');
-  return { made, params };
+  return { made, params, presets: presetsOf(source, params) };
 }
 
 /** Made another way than it was drawn for: what about the shape no longer suits. */
@@ -55,10 +65,10 @@ function refit(p, parts, instances) {
 
 /** One job on a design: build, check, stress or export. memory: solids remembered from the run before, if any. */
 export async function build(job, { R, k, source, memory = null }) {
-  volumeOf = R.measureVolume; const { made, params } = await evaluate(job, { k, source });
+  volumeOf = R.measureVolume; missed.length = 0; const { made, params, presets } = await evaluate(job, { k, source });
   for (const p of Object.values(made.parts)) if (p && !p.mesh && p.material == null && (p.make ?? 'print') === 'print') p.material = job.setup?.filament ?? 'PLA';
   const look = (id) => { const own = made.parts[id], l = { ...job.looks?.[id] }; if (own.make === 'buy') delete l.material; /* a bought part is what the shop sells */ const drawn = own.make ?? 'print', make = drawn !== 'buy' && PICKS.includes(l.make) ? l.make : drawn, from = make === 'print' ? [job.setup?.filament ?? 'PLA'] : MAKES[make].from; return { make, material: Object.hasOwn(MATERIALS, l.material) ? l.material : make !== drawn && !suits(make, material(own.material).name) ? from[0] : own.material, color: /^#[\da-f]{6}$/i.test(l.color) ? l.color : Object.hasOwn(MATERIALS, l.material) ? undefined : own.color, chosen: !!(l.material || l.color || make !== drawn) }; };
-  const warnings = [], odd = [], shapes = {}, instances = [], parts = [];
+  const warnings = [...new Set(missed)].slice(0, 4).map((w) => `${w} Move the tool so that it goes through, or leave it out. Check each \`at\`: for a box it is the middle of the base, not a corner.`), odd = [], shapes = {}, instances = [], parts = [];
   for (const [id, p] of Object.entries(made.parts)) {
     if (!/^[\w-]+$/.test(id)) throw new Error(`Part name "${id}" may only use letters, digits, _ and -.`);
     const shape = await (p.shape ?? p);
@@ -70,16 +80,16 @@ export async function build(job, { R, k, source, memory = null }) {
     const tolerance = job.fine ? 0.02 : 0.08, key = memory ? `${memory.name(shape)}${job.fine ? 'f' : ''}` : undefined;
     const measure = () => {
       const m = shape.mesh({ tolerance, angularTolerance: job.fine ? 0.1 : 0.25 }), e = shape.meshEdges({ tolerance, angularTolerance: 0.25 }), props = R.measureShapeVolumeProperties(shape), [lo, hi] = shape.boundingBox.bounds;
-      return { volume: props.volume, centre: [...props.centerOfMass], pieces: [...R.iterTopo(shape.wrapped, 'solid')].length, box: [[...lo], [...hi]], mesh: { positions: new Float32Array(m.vertices), normals: new Float32Array(m.normals), indices: new Uint32Array(m.triangles) }, edges: new Float32Array(e.lines) };
+      return { volume: props.volume, centre: [...props.centerOfMass], pieces: apartness(R, shape), box: [[...lo], [...hi]], mesh: { positions: new Float32Array(m.vertices), normals: new Float32Array(m.normals), indices: new Uint32Array(m.triangles) }, edges: new Float32Array(e.lines) };
     };
-    const { volume, centre, pieces, box, mesh, edges } = memory ? memory.fact(key, measure) : measure();
+    const { volume, centre, pieces: { count: pieces, where }, box, mesh, edges } = memory ? memory.fact(key, measure) : measure();
     // How it lies on the bed: as the design says, or the way that needs least support. Always worked out from the same mesh, so the picture and the file agree.
     const bed = job.setup?.printer?.size, rough = () => { if (!job.fine) return mesh; const m = shape.mesh({ tolerance: 0.08, angularTolerance: 0.25 }); return { positions: new Float32Array(m.vertices), indices: new Uint32Array(m.triangles) }; }, choose = () => lie(rough(), bed), best = make !== 'print' || p.printRotate ? null : memory ? memory.fact(`${memory.name(shape)}|lie|${bed}`, choose) : choose();
     if (!(volume > 0)) throw new Error(`Part "${id}" has no volume.`);
-    if (pieces > 1) warnings.push(`${id} is ${pieces} separate pieces: join them, or make them separate parts.`);
+    if (pieces > 1) warnings.push(`${id} is ${pieces} separate pieces${where}. Join them by making each run at least 1 mm into the next, or make them separate parts. Check each \`at\`: for a box it is the middle of the base, not a corner.`);
     const spots = p.placements ?? [{ at: p.at, rotate: p.rotate }];
     spots.forEach((s, i) => instances.push({ id: spots.length > 1 ? `${id}#${i + 1}` : id, part: id, matrix: placement({ at: vec(s.at ?? [0, 0, 0], `${id}: at`), rotate: vec(s.rotate ?? [0, 0, 0], `${id}: rotate`) }), joint: null }));
-    parts.push({ id, key, label: p.label ?? id.replace(/[_-]/g, ' '), count: spots.length, material: mat.name, density: mat.density, color: chose.color ?? mat.color, chosen: chose.chosen, drawn: { make: p.make ?? 'print', material: drawn.name, color: p.color ?? drawn.color }, make, stock: p.stock, buy: p.buy, note: p.note, printRotate: p.printRotate ?? best?.rotate, lies: p.printRotate ? 'asked' : best && !best.asDrawn ? 'turned' : 'drawn', support: p.support, loose: !!p.loose, stretch: p.stretch ?? null, translucent: !!p.translucent, pieces, volume, mass: (volume * mat.density) / 1000, centre, box, mesh, edges, flaws: make === 'buy' ? [] : memory ? memory.fact(`${key}|flaws`, () => flaws(mesh)) : flaws(mesh), flat: make === 'buy' ? null : sheet({ mesh, box }) });
+    parts.push({ id, key, label: p.label ?? id.replace(/[_-]/g, ' '), count: spots.length, material: mat.name, density: mat.density, color: chose.color ?? mat.color, chosen: chose.chosen, drawn: { make: p.make ?? 'print', material: drawn.name, color: p.color ?? drawn.color }, make, stock: p.stock, buy: p.buy, note: p.note, printRotate: p.printRotate ?? best?.rotate, lies: p.printRotate ? 'asked' : best && !best.asDrawn ? 'turned' : 'drawn', support: p.support, infill: full(p.infill, id), loose: !!p.loose, stretch: p.stretch ?? null, translucent: !!p.translucent, pieces, volume, mass: (volume * mat.density) / 1000, centre, box, mesh, edges, flaws: make === 'buy' ? [] : memory ? memory.fact(`${key}|flaws`, () => flaws(mesh)) : flaws(mesh), flat: make === 'buy' ? null : sheet({ mesh, box }) });
   }
   // A part can sit `on` another: its at and rotate are then in that part's own axes.
   for (const i of instances) i.on = made.parts[i.part].on ?? null; const settle = (i, seen = []) => { if (!i.on) return i.matrix; if (seen.includes(i.id)) throw new Error(`"${i.id}" is on itself.`); const base = instances.find((q) => q.id === i.on) ?? instances.find((q) => q.part === i.on); if (!base) throw new Error(`Part "${i.part}" is on "${i.on}", which is not a part.`); const m = settle(base, [...seen, i.id]); i.on = null; return (i.matrix = compose(m, i.matrix)); };
@@ -109,7 +119,7 @@ export async function build(job, { R, k, source, memory = null }) {
   }
   const { wires, guides } = readWires(made, parts, instances, joints);
   const broken = parts.flatMap((p) => { const f = p.flaws; delete p.flaws; return f.map((q) => ({ part: p.id, level: 'error', ...q })); });
-  const design = { title: made.title ?? 'Untitled', about: made.about ?? '', desk: desk(made.desk), setting: place(made.setting, 'setting'), params, parts, instances, joints, scenes: made.scenes ?? {}, tests: made.tests ?? {}, plan: made.plan ?? {}, risks: list(made.risks), view: made.view ? vec(made.view, 'view') : null, wires, guides, warnings, flaws: broken };
+  const design = { title: made.title ?? 'Untitled', about: made.about ?? '', desk: desk(made.desk), setting: place(made.setting, 'setting'), params, presets, parts, instances, joints, scenes: made.scenes ?? {}, tests: made.tests ?? {}, plan: made.plan ?? {}, risks: list(made.risks), view: made.view ? vec(made.view, 'view') : null, wires, guides, warnings, flaws: broken };
   for (const [id, q] of Object.entries(design.scenes)) place(q?.setting, `scene "${id}": setting`);
   { const a = audit(design), f = forgotten(design); design.power = a.power; warnings.push(...a.notes); if (f.length) warnings.push(`The steps never mention ${f.join(', ')}. Every part needs a step that puts it in.`); }
   warnings.push(...loose(design, made.touching));
@@ -139,18 +149,25 @@ export async function build(job, { R, k, source, memory = null }) {
     if (!t.fix || !t.loads?.length) throw new Error(`Stress test "${job.test}" needs fix and loads.`);
     const inv = invert(placement({ rotate: p.printRotate ?? [0, 0, 0] })), printed = p.make === 'print';
     const loads = t.loads.map((l) => ({ at: l.at, force: vec(l.force ?? (l.kg != null ? [0, 0, -9.81 * l.kg] : null), 'force') }));
-    const r = stressTest({ mesh: p.mesh, volume: p.volume, material: mat, fix: t.fix, loads, printUp: printed ? [inv[8], inv[9], inv[10]] : null, cells: job.cells });
-    const wall = thinnest(p.mesh, 300)?.t ?? Infinity, across = wall / Math.max(...r.grid.d), infill = printed ? (t.infill ?? 1) : 1;
-    const need = t.margin ?? 2, body = (mat.strength * infill) / r.peak, layers = printed && mat.layer && r.layer > 0 ? (mat.strength * mat.layer * infill) / r.layer : Infinity;
-    const margin = Math.min(body, layers), sag = r.sag / infill, limits = [];
-    if (margin < need) limits.push(`margin ${margin.toFixed(2)} is below ${need}`);
-    if (t.maxBend != null && sag > t.maxBend) limits.push(`bends ${sag.toFixed(2)} mm, more than ${t.maxBend}`);
-    const doubts = [];
-    if (!r.converged) doubts.push('the solver did not settle');
-    if (across < 2.5) doubts.push(`the thinnest wall is only ${across.toFixed(1)} cells across: use more cells`);
-    if (r.grid.leaky) doubts.push('the surface is not watertight');
-    if (mat.soft || sag > 0.1 * Math.max(...r.grid.max.map((v, i) => v - r.grid.min[i]))) doubts.push('it bends too far for a small-deflection test');
-    return { id: job.test, title: t.title ?? job.test, part: p.id, material: mat.name, strength: mat.strength, infill, allowed: (mat.strength * infill) / need, need, margin, bodyMargin: body, layerMargin: layers, peak: r.peak, peakAt: r.peakAt, contactPeak: r.contact, bend: sag, maxBend: t.maxBend ?? null, force: r.total, cells: r.cells, wallCells: +across.toFixed(1), limits, doubts, verdict: limits.length ? 'fail' : doubts.length ? 'unsure' : 'estimated pass', assumes: t.assumes ?? '', field: job.field ? paint(p.mesh, r) : undefined };
+    const wall = thinnest(p.mesh, 300)?.t ?? Infinity, infill = printed ? (t.infill ?? 1) : 1, need = t.margin ?? 2;
+    const weigh = (cells) => {
+      const r = stressTest({ mesh: p.mesh, volume: p.volume, material: mat, fix: t.fix, loads, printUp: printed ? [inv[8], inv[9], inv[10]] : null, cells });
+      const across = wall / Math.max(...r.grid.d), body = (mat.strength * infill) / r.peak, layers = printed && mat.layer && r.layer > 0 ? (mat.strength * mat.layer * infill) / r.layer : Infinity;
+      const margin = Math.min(body, layers), sag = r.sag / infill, limits = [], doubts = [];
+      if (margin < need) limits.push(`margin ${margin.toFixed(2)} is below ${need}`);
+      if (t.maxBend != null && sag > t.maxBend) limits.push(`bends ${sag.toFixed(2)} mm, more than ${t.maxBend}`);
+      // A wall is drawn in whole cells, so up to one too thick. Stress goes with the square of that and bending with the cube:
+      // count both for the worst, and only what is then still in question is a doubt.
+      const fat = (across + 1) / across, rough = across < 2.5 ? { margin: margin / fat ** 2, bend: sag * fat ** 3 } : null;
+      if (!r.converged) doubts.push('the solver did not settle');
+      if (rough && (across < 0.5 || rough.margin < need || (t.maxBend != null && rough.bend > t.maxBend))) doubts.push(`the thinnest wall is only ${across.toFixed(1)} cells across, too coarse to be sure. That is a limit of this test, not a fault in the part: do not thicken the part for it, tell them it is unsure`);
+      if (r.grid.leaky) doubts.push('the surface is not watertight');
+      if (mat.soft || sag > 0.1 * Math.max(...r.grid.max.map((v, i) => v - r.grid.min[i]))) doubts.push('it bends too far for a small-deflection test');
+      return { r, across, body, layers, margin, sag, limits, doubts, rough };
+    };
+    let w = weigh(job.cells); if (!job.cells && w.rough && (w.limits.length || w.doubts.length)) w = weigh(40000); // once more, finer, before anyone changes the part
+    const { r, across, body, layers, margin, sag, limits, doubts, rough } = w;
+    return { id: job.test, title: t.title ?? job.test, part: p.id, material: mat.name, strength: mat.strength, infill, allowed: (mat.strength * infill) / need, need, margin, rough, bodyMargin: body, layerMargin: layers, peak: r.peak, peakAt: r.peakAt, contactPeak: r.contact, bend: sag, maxBend: t.maxBend ?? null, force: r.total, holds: r.holds, besides: r.apart < 2 * Math.max(...r.grid.d), cells: r.cells, wallCells: +across.toFixed(1), limits, doubts, verdict: limits.length ? 'fail' : doubts.length ? 'unsure' : 'estimated pass', assumes: t.assumes ?? '', field: job.field ? paint(p.mesh, r) : undefined };
   }
   if (job.op === 'export') {
     const bytes = async (b) => new Uint8Array(await b.arrayBuffer());
@@ -185,10 +202,14 @@ function clashes(design, shapes, values, touching = []) {
     for (let c = 0; c < 8; c++) { const v = [0, 1, 2].map((a) => p.box[(c >> a) & 1][a]); for (let r = 0; r < 3; r++) { const q = m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r]; lo[r] = Math.min(lo[r], q); hi[r] = Math.max(hi[r], q); } }
     return { i, m, lo, hi };
   });
-  const bites = (i) => design.parts.find((p) => p.id === i.part)?.bites, out = [], allowed = (a, b) => bites(a) || bites(b) || touching.some(([x, y]) => [[a, b], [b, a]].some(([p, q]) => (x === p.id || x === p.part) && (y === q.id || y === q.part)));
+  const bites = (i) => design.parts.find((p) => p.id === i.part)?.bites, out = [], meant = (a, b) => touching.some(([x, y]) => [[a, b], [b, a]].some(([p, q]) => (x === p.id || x === p.part) && (y === q.id || y === q.part)));
   for (let a = 0; a < cache.length; a++) for (let b = a + 1; b < cache.length; b++) {
     const A = cache[a], B = cache[b];
-    if ([0, 1, 2].some((k) => A.lo[k] > B.hi[k] - 0.02 || B.lo[k] > A.hi[k] - 0.02) || allowed(A.i, B.i)) continue;
+    if ([0, 1, 2].some((k) => A.lo[k] > B.hi[k] - 0.02 || B.lo[k] > A.hi[k] - 0.02) || bites(A.i) || bites(B.i)) continue;
+    if (meant(A.i, B.i)) { // a graze is what they asked for, a forgotten hole is not
+      const mesh = (q) => design.parts.find((p) => p.id === q.i.part).mesh, v = sunk(mesh(A), A.m, mesh(B), B.m, A.lo.map((u, k) => Math.max(u, B.lo[k])), A.hi.map((u, k) => Math.min(u, B.hi[k])));
+      if (v) out.push({ a: A.i.id, b: B.i.id, volume: v, meant: true }); continue;
+    }
     try {
       const hit = shapes[A.i.part].clone().intersect(rigid(shapes[B.i.part], compose(invert(A.m), B.m)), { simplify: false });
       let v = 0; try { v = Math.abs(volumeOf(hit)); } catch { /* empty */ }
@@ -196,6 +217,15 @@ function clashes(design, shapes, values, touching = []) {
     } catch { out.push({ a: A.i.id, b: B.i.id, volume: 0, unknown: true }); }
   }
   return out;
+}
+/** How many solids a shape is, and, if it should have been one, where each lies and how far the smaller ones are from the biggest. */
+function apartness(R, shape) {
+  const all = [...R.iterTopo(shape.wrapped, 'solid')], count = all.length; if (count < 2 || count > 6) return { count, where: '' };
+  try {
+    const mm = (v) => +v.toFixed(1) || 0, solids = all.map((s) => { const q = new R.Solid(s); return { q, size: R.measureVolume(q), box: q.boundingBox.bounds }; }).sort((a, b) => b.size - a.size);
+    const spans = ({ box: [lo, hi] }) => ['x', 'y', 'z'].map((n, k) => `${n} ${mm(lo[k])} to ${mm(hi[k])}`).join(', ');
+    return { count, where: `: the biggest spans ${spans(solids[0])}; ${solids.slice(1).map((s) => { const gap = R.measureDistanceBetween(solids[0].q, s.q); return `another spans ${spans(s)}, ${gap < 0.01 ? 'only touching it' : `${gap < 0.1 ? 'under 0.1' : mm(gap)} mm away from it`}`; }).join('; ')}` };
+  } catch { return { count, where: '' }; }
 }
 let volumeOf; // replicad's, set with each job: this file must not load the kernel itself
 /** What to say when the kernel fails with a bare number instead of a reason. */
